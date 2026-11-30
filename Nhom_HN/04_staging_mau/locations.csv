@@ -1,0 +1,5 @@
+LocationCode,LocationName,Lat,Long,StationIcao,ProvinceNameRaw
+HN-01,Hà Nội (Hoàn Kiếm),21.0285,105.8542,VVNB,HN
+HN-02,Bắc Ninh,21.186,106.076,VVNB,Bắc Ninh
+HN-03,Vĩnh Yên,21.310,105.597,VVNB,Vĩnh Phúc
+HN-04,Hải Dương,20.940,106.331,VVNB,T. Hải Dương

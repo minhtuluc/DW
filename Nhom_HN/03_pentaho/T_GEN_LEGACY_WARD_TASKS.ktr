@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_GEN_LEGACY_WARD_TASKS</name>
+    <description/>
+    <extended_description/>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <trans_status>0</trans_status>
+    <directory>/</directory>
+    <parameters>
+
+    </parameters>
+    <log>
+      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
+      <perf-log-table><connection/><schema/><table/><interval/><timeout_days/></perf-log-table>
+      <channel-log-table><connection/><schema/><table/><timeout_days/></channel-log-table>
+      <step-log-table><connection/><schema/><table/><timeout_days/></step-log-table>
+      <metrics-log-table><connection/><schema/><table/><timeout_days/></metrics-log-table>
+    </log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <shared_objects_file/>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/11/26 17:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/26 17:00:00.000</modified_date>
+    <key_for_session_key/>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads/>
+
+  <order>
+    <hop><from>Trigger</from><to>Build Legacy Ward Tasks</to><enabled>Y</enabled></hop>
+    <hop><from>Build Legacy Ward Tasks</from><to>Copy rows to result</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Trigger</name>
+    <type>DataGrid</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>trigger_id</name><type>Integer</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>1</item></line>
+    </data>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>100</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Build Legacy Ward Tasks</name>
+    <type>ScriptValueMod</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var DWH_JDBC_URL = &quot;jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;&quot;;
+function endsWithStr(s, suf) { var a = String(s); var b = String(suf); return a.length &gt;= b.length &amp;&amp; a.substring(a.length - b.length) === b; }
+function openDwhConn() {
+    java.lang.Class.forName(&quot;com.microsoft.sqlserver.jdbc.SQLServerDriver&quot;);
+    return java.sql.DriverManager.getConnection(DWH_JDBC_URL);
+}
+function sha1File(path) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function sha1String(s) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = new java.lang.String(s).getBytes(&quot;UTF-8&quot;);
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function moveFileSafe(srcPath, destDir, destName) {
+    var dir = java.nio.file.Paths.get(destDir);
+    java.nio.file.Files.createDirectories(dir);
+    var tgt = dir.resolve(destName);
+    java.nio.file.Files.move(java.nio.file.Paths.get(srcPath), tgt, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    return String(tgt.toString());
+}
+function readUtf8(path) {
+    return String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), &quot;UTF-8&quot;));
+}
+function readLocations() {
+    var lines = readUtf8(&quot;C:\\staging\\_config\\locations.csv&quot;).split(/\r?\n/);
+    var res = [];
+    for (var i = 1; i &lt; lines.length; i++) {
+        var ln = lines[i].trim();
+        if (!ln) continue;
+        var p = ln.split(&quot;,&quot;);
+        res.push({ code: p[0].trim(), name: p[1].trim(), lat: p[2].trim(), lon: p[3].trim(), icao: p[4].trim(), provRaw: p[5].trim() });
+    }
+    return res;
+}
+function utcMillisToVnDateHour(utcMs) {
+    var vnMs = utcMs + 7 * 3600 * 1000;
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(vnMs);
+    var y = cal.get(java.util.Calendar.YEAR);
+    var m = cal.get(java.util.Calendar.MONTH) + 1;
+    var d = cal.get(java.util.Calendar.DAY_OF_MONTH);
+    var h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+    var dk = y * 10000 + m * 100 + d;
+    return { dateKey: dk, hourKey: h };
+}
+function parseIsoUtcMillis(isoStr) {
+    // Handles 2026-11-05T00:00 or 2026-11-07T04:00:00.000Z or 2021-01-01 00:00
+    var s = String(isoStr).trim().replace(&quot; &quot;, &quot;T&quot;);
+    if (s.length == 16) s += &quot;:00&quot;;
+    if (s.indexOf(&quot;Z&quot;) &lt; 0) s += &quot;Z&quot;;
+    return java.time.Instant.parse(s).toEpochMilli();
+}
+function fmtUtcDateCompact(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcDateIso(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d-%02d-%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcStamp(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02dT%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.HOUR_OF_DAY)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MINUTE)));
+}
+function toUtcTimestamp(utcMs) {
+    var ldt = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(utcMs), java.time.ZoneOffset.UTC);
+    return java.sql.Timestamp.valueOf(ldt);
+}
+
+var nowMs = java.lang.System.currentTimeMillis();
+var runStamp = String(fmtUtcStamp(nowMs));
+var todayComp = String(fmtUtcDateCompact(nowMs));
+var tsSql = String(fmtUtcDateIso(nowMs)) + &quot; 00:00:00&quot;;
+var outMeta = getOutputRowMeta();
+
+function findLatestDmFile(prefix) {
+    var dirs = [&quot;C:\\staging\\danhmuc\\inbox&quot;];
+    var procRoot = java.nio.file.Paths.get(&quot;C:\\staging\\danhmuc\\processed&quot;);
+    if (java.nio.file.Files.exists(procRoot)) {
+        var subStream = java.nio.file.Files.list(procRoot);
+        var subArr = subStream.toArray();
+        subStream.close();
+        subArr.sort();
+        for (var k = subArr.length - 1; k &gt;= 0; k--) dirs.push(String(subArr[k].toString()));
+    }
+    var best = null;
+    for (var d = 0; d &lt; dirs.length; d++) {
+        var dp = java.nio.file.Paths.get(dirs[d]);
+        if (!java.nio.file.Files.exists(dp)) continue;
+        var st = java.nio.file.Files.list(dp);
+        var arr = st.toArray();
+        st.close();
+        for (var i = 0; i &lt; arr.length; i++) {
+            var fn = String(arr[i].getFileName().toString());
+            if (fn.indexOf(prefix) === 0 &amp;&amp; endsWithStr(fn, &quot;.json&quot;)) {
+                if (!best || fn &gt; String(best.getFileName().toString())) best = arr[i];
+            }
+        }
+        if (best) return String(best.toString());
+    }
+    return null;
+}
+
+var iUrl  = outMeta.indexOfValue(&quot;task_url&quot;);
+var iFile = outMeta.indexOfValue(&quot;task_file&quot;);
+var iSrc  = outMeta.indexOfValue(&quot;task_source&quot;);
+var iLoc  = outMeta.indexOfValue(&quot;task_loc&quot;);
+var iFrom = outMeta.indexOfValue(&quot;task_from_utc&quot;);
+var iTo   = outMeta.indexOfValue(&quot;task_to_utc&quot;);
+var iChan = outMeta.indexOfValue(&quot;task_channel&quot;);
+
+var v1Codes = [1, 27, 26, 30];
+for (var cIdx = 0; cIdx &lt; v1Codes.length; cIdx++) {
+    var pCode = v1Codes[cIdx];
+    var pPath = findLatestDmFile(&quot;dm_v1p&quot; + pCode + &quot;_&quot;);
+    if (!pPath) continue;
+    var p1d3 = JSON.parse(readUtf8(pPath));
+    var sampleWards = [];
+    for (var di = 0; di &lt; p1d3.districts.length &amp;&amp; sampleWards.length &lt; 5; di++) {
+        var ws = p1d3.districts[di].wards || [];
+        for (var wi = 0; wi &lt; ws.length &amp;&amp; sampleWards.length &lt; 5; wi++) {
+            sampleWards.push(ws[wi].code);
+        }
+    }
+    for (var sw = 0; sw &lt; sampleWards.length; sw++) {
+        var wc = sampleWards[sw];
+        var row = createRowCopy(outMeta.size());
+        row[iUrl]  = &quot;https://provinces.open-api.vn/api/v2/w/from-legacy/?legacy_code=&quot; + wc;
+        row[iFile] = &quot;C:\\staging\\danhmuc\\inbox\\dm_legacy_&quot; + pCode + &quot;_&quot; + wc + &quot;_&quot; + todayComp + &quot;_&quot; + runStamp + &quot;.json&quot;;
+        row[iSrc]  = &quot;DM&quot;;
+        row[iLoc]  = &quot;LEG_&quot; + pCode + &quot;_&quot; + wc;
+        row[iFrom] = tsSql;
+        row[iTo]   = tsSql;
+        row[iChan] = &quot;Định kỳ&quot;;
+        putRow(row);
+    }
+}
+trans_Status = SKIP_TRANSFORMATION;
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>task_url</name>
+        <rename>task_url</rename>
+        <type>String</type>
+        <length>1000</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_file</name>
+        <rename>task_file</rename>
+        <type>String</type>
+        <length>500</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_source</name>
+        <rename>task_source</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_loc</name>
+        <rename>task_loc</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_from_utc</name>
+        <rename>task_from_utc</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_to_utc</name>
+        <rename>task_to_utc</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>task_channel</name>
+        <rename>task_channel</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>300</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Copy rows to result</name>
+    <type>RowsToResult</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>520</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+  <attributes/>
+</transformation>

@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lấy dữ liệu Open-Meteo một lần bằng Pentaho, không viết mã</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f8fa;
+  --surface: #ffffff;
+  --ink: #16232d;
+  --ink-2: #4a5c68;
+  --rule: #d3dde3;
+  --accent: #146c8c;
+  --accent-tint: #e2f0f5;
+  --warn: #8a5300;
+  --warn-tint: #fbf1df;
+  --ok: #24704a;
+  --ok-tint: #e4f3ea;
+  --code-bg: #eef3f6;
+  --chip-coord: #d7e9f3;
+  --chip-var: #d9efe8;
+  --chip-time: #f6e7c8;
+  --chip-base: #e6ebef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #0f1a21;
+    --surface: #15232c;
+    --ink: #e3ecf1;
+    --ink-2: #a9bac5;
+    --rule: #2b3c47;
+    --accent: #62b5d3;
+    --accent-tint: #173341;
+    --warn: #e3a94f;
+    --warn-tint: #33280f;
+    --ok: #74c793;
+    --ok-tint: #14301f;
+    --code-bg: #1b2c37;
+    --chip-coord: #1c3a4b;
+    --chip-var: #183a33;
+    --chip-time: #3b3018;
+    --chip-base: #26343e;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code, .mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 0.92em; }
+p code, li code, td code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.layout { display: grid; grid-template-columns: 1fr; gap: 0; }
+@media (min-width: 1100px) {
+  .layout { grid-template-columns: 232px minmax(0, 780px); gap: 56px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }
+}
+
+header.top { padding: 48px 0 28px; border-bottom: 1px solid var(--rule); margin-bottom: 32px; }
+header.top .course { color: var(--ink-2); margin: 0 0 10px; }
+h1 { font-size: 2.15rem; line-height: 1.2; letter-spacing: -0.012em; margin: 0 0 14px; max-width: 24ch; }
+header.top .lead { font-size: 1.12rem; max-width: 62ch; margin: 0 0 8px; }
+header.top .scope { color: var(--ink-2); margin: 0; }
+
+nav.toc { font-size: 0.95rem; padding: 4px 0 24px; }
+nav.toc p { font-weight: 650; margin: 0 0 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
+nav.toc li { counter-increment: toc; margin: 0 0 6px; }
+nav.toc a { color: var(--ink); text-decoration: none; display: grid; grid-template-columns: 1.6em 1fr; }
+nav.toc a::before { content: counter(toc) "."; color: var(--accent); font-weight: 650; }
+nav.toc a:hover { color: var(--accent); }
+
+main { min-width: 0; padding-bottom: 64px; }
+section { margin: 0 0 56px; }
+h2 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 14px; display: grid; grid-template-columns: 2.1rem 1fr; }
+h2 .n { color: var(--accent); }
+h3 { font-size: 1.1rem; margin: 30px 0 8px; }
+p, ul, ol { max-width: 72ch; }
+ul, ol { padding-left: 1.35em; }
+li { margin: 4px 0; }
+
+table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 0.95rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+th { font-weight: 650; border-bottom: 2px solid var(--rule); }
+.tablewrap { overflow-x: auto; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.who td:first-child { white-space: nowrap; }
+
+.copy { display: flex; align-items: flex-start; gap: 10px; background: var(--code-bg); border-radius: 8px; padding: 10px 10px 10px 14px; margin: 8px 0 14px; }
+.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; line-height: 1.5; padding-top: 4px; }
+button { font: inherit; font-size: 0.88rem; cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 6px; padding: 5px 12px; white-space: nowrap; }
+button:hover { background: var(--accent-tint); }
+button[disabled] { cursor: default; }
+button.mini { padding: 2px 8px; margin-left: 8px; font-size: 0.82rem; }
+td.act { white-space: nowrap; }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-tint); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0 18px; max-width: 72ch; }
+.callout.warn { border-color: var(--warn); background: var(--warn-tint); }
+.callout.ok { border-color: var(--ok); background: var(--ok-tint); }
+.callout p { margin: 0 0 6px; }
+.callout p:last-child { margin: 0; }
+.callout strong { color: var(--ink); }
+
+/* Giải phẫu đường dẫn: phần nổi bật nhất của trang */
+.anatomy { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px 20px 8px; margin: 14px 0 20px; }
+.url { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 1.02rem; line-height: 2.25; overflow-wrap: normal; word-break: normal; margin: 0 0 14px; }
+.url .chip { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.url .nb { white-space: nowrap; }
+.url .sep { color: var(--ink-2); padding: 0 1px; }
+.url .chip { border-radius: 5px; padding: 3px 6px; }
+.url .chip sup { font-family: "Segoe UI", Arial, sans-serif; font-size: 0.68rem; font-weight: 700; color: var(--accent); margin-left: 3px; }
+.chip.base { background: var(--chip-base); }
+.chip.coord { background: var(--chip-coord); }
+.chip.var { background: var(--chip-var); }
+.chip.time { background: var(--chip-time); }
+.anatomy .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.anatomy .actions a.open { display: inline-block; background: var(--accent); color: #ffffff; text-decoration: none; border-radius: 6px; padding: 6px 14px; font-size: 0.92rem; }
+@media (prefers-color-scheme: dark) { .anatomy .actions a.open { color: #0f1a21; } }
+.anatomy ol.parts { margin: 0 0 12px; padding-left: 1.5em; }
+.anatomy ol.parts li::marker { color: var(--accent); font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: st; padding: 0; margin: 12px 0 18px; max-width: 74ch; }
+ol.steps > li { counter-increment: st; position: relative; padding: 0 0 14px 44px; margin: 0; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); font-weight: 700; font-size: 0.9rem; display: grid; place-items: center; }
+ol.steps > li > strong:first-child { display: block; }
+
+figure { margin: 16px 0 22px; }
+figure svg { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+figcaption { color: var(--ink-2); font-size: 0.9rem; margin-top: 6px; }
+.d-box { fill: var(--surface); stroke: var(--rule); stroke-width: 1.5; }
+.d-box-accent { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2; }
+.d-box-dash { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.d-title { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.d-text { fill: var(--ink-2); font-size: 13px; }
+.d-small { fill: var(--ink-2); font-size: 11.5px; }
+.d-line { stroke: var(--ink-2); stroke-width: 1.6; fill: none; }
+.d-head { fill: var(--ink-2); }
+.d-icon { fill: none; stroke: var(--accent); stroke-width: 2; }
+.d-icon-fill { fill: var(--accent); }
+.d-canvas { fill: var(--paper); stroke: var(--rule); }
+
+pre.tree { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; margin: 10px 0 16px; }
+pre mark { background: var(--ok-tint); color: var(--ink); outline: 1px solid var(--ok); border-radius: 3px; padding: 0 2px; }
+p.hash { margin: -6px 0 16px; font-size: 0.92rem; color: var(--ink-2); }
+pre.json { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 0.86rem; line-height: 1.55; margin: 10px 0 16px; }
+
+footer.note { border-top: 1px solid var(--rule); padding: 18px 0 48px; color: var(--ink-2); font-size: 0.9rem; }
+footer.note p { max-width: 80ch; margin: 0 0 6px; }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  h1 { font-size: 1.7rem; }
+  .copy { flex-direction: column; }
+  .url { font-size: 0.88rem; line-height: 2.1; }
+  th, td { padding: 8px; }
+}
+@media print {
+  body { background: #fff; color: #000; font-size: 11pt; }
+  nav.toc, button, .anatomy .actions { display: none !important; }
+  .layout { display: block; }
+  section, table, figure, .callout, ol.steps > li { break-inside: avoid; }
+  a { color: #000; }
+  .copy, pre.json, p code, li code, td code { background: #f2f2f2; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <p class="course">Học phần IS237 Kho dữ liệu, đề bài thực hành DWH – Dữ liệu thời tiết</p>
+  <h1>Lấy dữ liệu Open-Meteo một lần bằng Pentaho, không viết mã</h1>
+  <p class="lead">Hướng dẫn từng thao tác để tải số liệu thời tiết theo giờ của một điểm quan trắc về thư mục staging, bằng một Job Pentaho chỉ gồm hai mục.</p>
+  <p class="scope">Áp dụng cho Pentaho Data Integration 9.4 (Spoon) trên Windows, chạy với JDK 17.</p>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Mục lục">
+  <p>Mục lục</p>
+  <ol>
+    <li><a href="#bai-toan">Bài toán và mục tiêu</a></li>
+    <li><a href="#chuan-bi">Cài đặt và chuẩn bị</a></li>
+    <li><a href="#duong-dan">Hiểu đường dẫn Open-Meteo</a></li>
+    <li><a href="#tao-job">Tạo Job trong Spoon</a></li>
+    <li><a href="#chay-job">Chạy Job</a></li>
+    <li><a href="#kiem-tra">Kiểm tra tệp tải về</a></li>
+    <li><a href="#them-diem">Lấy thêm điểm khác</a></li>
+    <li><a href="#loi">Lỗi thường gặp</a></li>
+    <li><a href="#phu-luc">Phụ lục</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="bai-toan">
+  <h2><span class="n">1</span><span>Bài toán và mục tiêu</span></h2>
+
+  <h3>1.1 Bối cảnh</h3>
+  <p>PJICO (Tổng Công ty Cổ phần Bảo hiểm Petrolimex, tình huống giả định cho mục đích học tập) muốn thử nghiệm sản phẩm bảo hiểm chỉ số thời tiết: hợp đồng được chi trả tự động theo số liệu thời tiết, không cần cử người giám định thiệt hại tại chỗ. Muốn vậy, PJICO cần một kho dữ liệu thời tiết đáng tin cậy cho bốn nhóm người dùng.</p>
+  <div class="tablewrap">
+  <table class="who">
+    <thead><tr><th>Ai dùng</th><th>Câu hỏi cần trả lời</th><th>Khi nào</th></tr></thead>
+    <tbody>
+      <tr><td>Phòng Bồi thường</td><td>Điểm nào hôm qua có mưa rất to, hoặc đang trong đợt nắng nóng từ 3 ngày trở lên?</td><td>Hằng ngày, trước 8 giờ sáng</td></tr>
+      <tr><td>Phòng Pháp chế</td><td>Ba nguồn có thống nhất về sự kiện không? Số liệu lấy từ tệp nào, nạp lúc nào?</td><td>Theo vụ việc</td></tr>
+      <tr><td>Phòng Định phí</td><td>Trong 5 năm qua, mỗi điểm có bao nhiêu ngày mưa to, ngày nắng nóng?</td><td>Hằng tháng</td></tr>
+      <tr><td>Bộ phận Dữ liệu</td><td>Hôm qua mỗi nguồn đã về đủ 24 giờ chưa?</td><td>Hằng ngày</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Dữ liệu lấy từ 3 nguồn thời tiết miễn phí; Open-Meteo là nguồn trả về định dạng JSON. Luồng đầy đủ của đề: tải tệp về <code>C:\staging</code>, nạp vào Core dạng star trên SQL Server Express, rồi dựng Data Mart bằng View. Hướng dẫn này chỉ làm bước đầu tiên: tải tệp từ Open-Meteo về.</p>
+
+  <h3>1.2 Bài toán của phần này</h3>
+  <p>Với một điểm quan trắc cho bằng vĩ độ và kinh độ, lấy số liệu theo giờ của 3 ngày gần nhất, tính theo giờ UTC, gồm 4 biến:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Biến</th><th>Ý nghĩa</th><th>Đơn vị</th></tr></thead>
+    <tbody>
+      <tr><td><code>temperature_2m</code></td><td>Nhiệt độ không khí ở độ cao 2 m so với mặt đất</td><td>°C</td></tr>
+      <tr><td><code>relative_humidity_2m</code></td><td>Độ ẩm tương đối ở độ cao 2 m</td><td>%</td></tr>
+      <tr><td><code>precipitation</code></td><td>Tổng lượng mưa (mưa, mưa rào, tuyết) của giờ trước đó</td><td>mm</td></tr>
+      <tr><td><code>wind_speed_10m</code></td><td>Tốc độ gió ở độ cao 10 m</td><td>km/h</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Kết quả được lưu nguyên văn thành một tệp JSON trong <code>C:\staging\om\inbox</code>. Ngày nghiệp vụ của đề tính theo giờ Việt Nam (UTC+7); việc quy đổi giờ làm ở bước nạp sau, tệp tải về giữ nguyên giờ UTC.</p>
+
+  <h3>1.3 Tự làm bằng tay trước</h3>
+  <p>Open-Meteo không cần đăng ký hay khóa API. Mở đường dẫn dưới đây bằng trình duyệt là thấy ngay dữ liệu JSON của điểm GV-01 Hà Nội. Mỗi phần của đường dẫn được đánh số và giải thích ngay bên dưới.</p>
+
+  <div class="anatomy">
+    <p class="url"><span class="chip base"><span class="nb">https://</span><wbr><span class="nb">api.open-meteo.com/</span><wbr><span class="nb">v1/forecast<sup>1</sup></span></span><span class="sep">?</span><span class="chip coord nb">latitude=21.0285<sup>2</sup></span><span class="sep">&amp;</span><wbr><span class="chip coord nb">longitude=105.8542<sup>3</sup></span><span class="sep">&amp;</span><wbr><span class="chip var">hourly=<wbr>temperature_2m,<wbr>relative_humidity_2m,<wbr>precipitation,<wbr><span class="nb">wind_speed_10m<sup>4</sup></span></span><span class="sep">&amp;</span><wbr><span class="chip time nb">past_days=3<sup>5</sup></span><span class="sep">&amp;</span><wbr><span class="chip time nb">forecast_days=0<sup>6</sup></span><span class="sep">&amp;</span><wbr><span class="chip base nb">timezone=UTC<sup>7</sup></span></p>
+    <div class="actions">
+      <a class="open" href="https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở trong trình duyệt</a>
+      <button type="button" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn của điểm GV-01">Sao chép đường dẫn</button>
+    </div>
+    <ol class="parts">
+      <li>Địa chỉ dịch vụ dự báo của Open-Meteo. Dịch vụ này trả được cả số liệu các ngày đã qua.</li>
+      <li><strong>Vĩ độ</strong> của điểm: 21,0285° Bắc.</li>
+      <li><strong>Kinh độ</strong> của điểm: 105,8542° Đông.</li>
+      <li>Bốn biến cần lấy theo giờ, cách nhau bằng dấu phẩy.</li>
+      <li>Lấy thêm 3 ngày đã qua.</li>
+      <li>Không lấy ngày dự báo nào.</li>
+      <li>Cột thời gian tính theo giờ UTC.</li>
+    </ol>
+  </div>
+
+  <div class="callout">
+    <p><strong>Tọa độ trong đường dẫn là của điểm nào?</strong></p>
+    <p><code>latitude=21.0285</code> và <code>longitude=105.8542</code> là tọa độ điểm <strong>GV-01 – Hà Nội (Hoàn Kiếm)</strong> trong bảng phân công địa điểm của đề, cũng là dòng GV-01 trong <code>locations.csv</code> (cột <code>Lat</code>, <code>Long</code>).</p>
+  </div>
+  <ul>
+    <li>Tọa độ viết dạng độ thập phân theo hệ WGS84. Vĩ độ dương là Bắc bán cầu, kinh độ dương là Đông bán cầu; trong đề, tiêu đề cột ghi “lat (°B)” và “long (°Đ)”.</li>
+    <li>Số thập phân dùng <strong>dấu chấm</strong>, không dùng dấu phẩy.</li>
+    <li><strong>Vĩ độ đứng trước, kinh độ đứng sau.</strong> Đảo ngược thì API báo lỗi, vì vĩ độ không thể lớn hơn 90.</li>
+    <li>Hai trường <code>latitude</code>, <code>longitude</code> trong JSON trả về là tâm ô lưới dự báo mà Open-Meteo dùng để tính số liệu, có thể cách điểm đã gửi vài km. Ví dụ trong đề: gửi 21.03, 105.85 thì nhận về 21.05448, 105.807106. Khác nhau như vậy là bình thường.</li>
+    <li>Muốn lấy điểm của nhóm mình: thay hai số bằng <code>Lat</code>, <code>Long</code> của điểm đó (xem <a href="#phu-luc">Phụ lục 9.1</a>). Ví dụ N01-01 Bắc Ninh:</li>
+  </ul>
+  <div class="copy"><code>https://api.open-meteo.com/v1/forecast?latitude=21.186&amp;longitude=106.076&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC</code><button type="button" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.186&amp;longitude=106.076&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn: https://api.open-meteo.com/v1/forecast?latitude=21.186&amp;longitude=106.076&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC">Sao chép đường dẫn</button></div>
+  <p>Muốn giữ bản tải tay để lát nữa so sánh với bản Pentaho tải về: nhấn Ctrl+S trong trình duyệt và lưu với tên <code>om_GV-01_tay.json</code>. Muốn tự đổi biến hoặc số ngày, dùng trang tài liệu <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">open-meteo.com/en/docs</a>: chọn biến và tham số trên trang, đường dẫn API tương ứng hiện ra ở cuối trang.</p>
+
+  <h3>1.4 Vì sao phải dùng Pentaho để tự động hóa</h3>
+  <p>Làm tay đúng cho một lần, một điểm. Đề bài thì đòi hỏi nhiều hơn thế:</p>
+  <ul>
+    <li><strong>Chạy mỗi ngày</strong> và xong trước 8 giờ sáng cho Phòng Bồi thường. Đề quy định Job J_EXTRACT_DAILY chạy lúc 05:00, gọi bằng Kitchen và Windows Task Scheduler.</li>
+    <li><strong>Nạp 5 năm lịch sử</strong> cho Phòng Định phí, từ 2021-01-01 đến hôm qua, chia theo từng năm.</li>
+    <li><strong>Nhiều điểm, nhiều nguồn:</strong> mỗi nhóm 4 điểm, 3 nguồn; mỗi tệp phải đặt tên theo quy ước, ghi nhật ký vào <code>etl.FileLog</code>, tệp lỗi chuyển vào thư mục <code>error</code>.</li>
+  </ul>
+  <p>Không ai ngồi dán đường dẫn vào trình duyệt mỗi sáng. Pentaho làm thay việc đó: một Job bấm Run là tải về, và chính Job ấy sau này được Kitchen gọi theo lịch để chạy tự động.</p>
+  <figure>
+    <svg viewBox="0 0 720 184" role="img" aria-label="Ba mức: làm bằng tay trên trình duyệt, chạy bằng Job Pentaho, tự động bằng Kitchen và Task Scheduler">
+      <defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="d-box" x="12" y="20" width="212" height="112" rx="10"/>
+      <text class="d-title" x="30" y="56">Bằng tay</text>
+      <text class="d-text" x="30" y="84">Trình duyệt</text>
+      <text class="d-text" x="30" y="106">mỗi lần một điểm</text>
+      <path class="d-line" d="M228 76H250" marker-end="url(#ah1)"/>
+      <rect class="d-box-accent" x="254" y="20" width="212" height="112" rx="10"/>
+      <text class="d-title" x="272" y="56">Bằng Pentaho</text>
+      <text class="d-text" x="272" y="84">Job: Start + HTTP</text>
+      <text class="d-text" x="272" y="106">bấm Run là tải về</text>
+      <path class="d-line" d="M470 76H492" marker-end="url(#ah1)"/>
+      <rect class="d-box-dash" x="496" y="20" width="212" height="112" rx="10"/>
+      <text class="d-title" x="514" y="56">Tự động</text>
+      <text class="d-text" x="514" y="84">Kitchen + Task Scheduler</text>
+      <text class="d-text" x="514" y="106">05:00 mỗi ngày</text>
+      <text class="d-small" x="360" y="160" text-anchor="middle">phạm vi hướng dẫn này</text>
+      <text class="d-small" x="602" y="160" text-anchor="middle">các bài tiếp theo</text>
+    </svg>
+    <figcaption>Hướng dẫn này đưa bạn từ mức làm tay sang mức chạy bằng Pentaho.</figcaption>
+  </figure>
+
+  <h3>1.5 Kết quả cần đạt</h3>
+  <div class="callout ok">
+    <p>Máy đã cài Pentaho ở <code>C:\data-integration</code> và JDK 17 ở <code>C:\JDK17</code>.</p>
+    <p>Một Job <code>J_OM_LAY_1_LAN.kjb</code> gồm 2 mục là <strong>Start</strong> và <strong>HTTP</strong>.</p>
+    <p>Bấm Run một lần là có tệp <code>C:\staging\om\inbox\om_GV-01.json</code>, cùng cấu trúc với dữ liệu đã xem trên trình duyệt ở mục 1.3.</p>
+  </div>
+</section>
+
+<section id="chuan-bi">
+  <h2><span class="n">2</span><span>Cài đặt và chuẩn bị</span></h2>
+  <p>Làm xong mục này, máy có Pentaho ở <code>C:\data-integration</code>, JDK 17 ở <code>C:\JDK17</code>, Pentaho đã trỏ vào đúng JDK đó, và thư mục chứa tệp tải về đã sẵn sàng.</p>
+<pre class="tree"><code>C:\
+├─ data-integration\     Pentaho 9.4: Spoon.bat, set-pentaho-env.bat
+├─ JDK17\                JDK 17: bin\java.exe
+└─ staging\om\inbox\     nơi chứa tệp tải từ Open-Meteo</code></pre>
+
+  <h3>2.1 Tải hai gói cài đặt</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Gói</th><th>Tệp tải về</th><th>Dung lượng</th></tr></thead>
+    <tbody>
+      <tr><td>Pentaho Data Integration 9.4</td><td><a href="https://github.com/ambientelivre/legacy-pentaho-ce/releases/download/pdi-ce-9.4.0.0-343/pdi-ce-9.4.0.0-343.zip">pdi-ce-9.4.0.0-343.zip</a></td><td class="num">385.517.733 byte</td></tr>
+      <tr><td>JDK 17 (Eclipse Temurin 17.0.21.1)</td><td><a href="https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip">OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip</a></td><td class="num">191.150.540 byte</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>Pentaho 9.4 là bản Community cuối cùng còn tải tự do. Tệp trên nằm ở một kho lưu trữ cộng đồng trên GitHub; mã SHA-1 của tệp trùng với bản gốc của Hitachi Vantara.</li>
+    <li>Eclipse Temurin là bản OpenJDK miễn phí do Eclipse Adoptium phát hành. Theo tài liệu cài đặt PDI CE của Pentaho, Java SE 64-bit từ bản 11 đến 18 đều chạy được.</li>
+  </ul>
+  <p>Kiểm tra tệp tải về có nguyên vẹn không (nên làm): mở Command Prompt ở thư mục chứa tệp, chạy hai lệnh dưới đây và so kết quả với mã ghi bên dưới mỗi lệnh.</p>
+  <div class="copy"><code>certutil -hashfile pdi-ce-9.4.0.0-343.zip SHA1</code><button type="button" data-copy="certutil -hashfile pdi-ce-9.4.0.0-343.zip SHA1" aria-label="Sao chép lệnh: certutil -hashfile pdi-ce-9.4.0.0-343.zip SHA1">Sao chép lệnh</button></div>
+  <p class="hash">Kết quả đúng: <code>bd89671a9d6f95948d3fbbfd33102710f3e004e0</code></p>
+  <div class="copy"><code>certutil -hashfile OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip SHA256</code><button type="button" data-copy="certutil -hashfile OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip SHA256" aria-label="Sao chép lệnh: certutil -hashfile OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip SHA256">Sao chép lệnh</button></div>
+  <p class="hash">Kết quả đúng: <code>eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87</code></p>
+
+  <h3>2.2 Giải nén vào ổ C</h3>
+  <ol class="steps">
+    <li><strong>Giải nén Pentaho.</strong> Nhấp chuột phải vào <code>pdi-ce-9.4.0.0-343.zip</code>, chọn giải nén tất cả (Extract All…), nhập thư mục đích <code>C:\</code> rồi bấm giải nén. Gói có rất nhiều tệp nên có thể mất một lúc. Kết quả là thư mục <code>C:\data-integration</code>, bên trong có <code>Spoon.bat</code>.</li>
+    <li><strong>Giải nén JDK.</strong> Làm tương tự với tệp JDK, thư mục đích cũng là <code>C:\</code>. Kết quả là thư mục <code>C:\jdk-17.0.21.1+2</code>.</li>
+    <li><strong>Đổi tên thư mục JDK.</strong> Đổi tên <code>C:\jdk-17.0.21.1+2</code> thành <code>JDK17</code>. Kiểm tra: tệp <code>C:\JDK17\bin\java.exe</code> phải tồn tại.</li>
+  </ol>
+
+  <h3>2.3 Trỏ Pentaho tới C:\JDK17</h3>
+  <p>Pentaho tìm Java qua tệp <code>set-pentaho-env.bat</code>. Chỉ cần thêm một dòng vào tệp này, không phải đặt biến môi trường của Windows.</p>
+  <ol class="steps">
+    <li><strong>Mở tệp cấu hình.</strong> Vào <code>C:\data-integration</code>, nhấp chuột phải vào <code>set-pentaho-env.bat</code>, chọn mở bằng Notepad.</li>
+    <li><strong>Tìm dòng mốc.</strong> Nhấn Ctrl+F, tìm dòng sau (có sẵn trong tệp):
+      <div class="copy"><code>if not &quot;%PENTAHO_JAVA%&quot; == &quot;&quot; goto gotPentahoJava</code><button type="button" data-copy="if not &quot;%PENTAHO_JAVA%&quot; == &quot;&quot; goto gotPentahoJava" aria-label="Sao chép: if not &quot;%PENTAHO_JAVA%&quot; == &quot;&quot; goto gotPentahoJava">Sao chép</button></div>
+    </li>
+    <li><strong>Thêm một dòng ngay phía trên dòng mốc:</strong>
+      <div class="copy"><code>set &quot;PENTAHO_JAVA_HOME=C:\JDK17&quot;</code><button type="button" data-copy="set &quot;PENTAHO_JAVA_HOME=C:\JDK17&quot;" aria-label="Sao chép dòng: set &quot;PENTAHO_JAVA_HOME=C:\JDK17&quot;">Sao chép dòng</button></div>
+      Sau khi thêm, đoạn đó trông như sau:
+<pre class="json"><code><mark>set "PENTAHO_JAVA_HOME=C:\JDK17"</mark>
+if not "%PENTAHO_JAVA%" == "" goto gotPentahoJava</code></pre>
+    </li>
+    <li><strong>Lưu tệp.</strong> Nhấn Ctrl+S rồi đóng Notepad.</li>
+  </ol>
+  <div class="callout warn">
+    <p>Gõ đúng như mẫu: dấu nháy kép bao cả cụm <code>PENTAHO_JAVA_HOME=C:\JDK17</code>, không đặt nháy riêng quanh đường dẫn và không thêm dấu <code>\</code> ở cuối. Tệp này so sánh <code>"%PENTAHO_JAVA_HOME%"</code> trong cặp nháy, nên giá trị có nháy sẽ làm hỏng phép so sánh.</p>
+  </div>
+  <p>Spoon.bat, Kitchen.bat và Pan.bat đều đọc tệp này, nên một lần sửa dùng được cho cả ba. Dòng mới chỉ có hiệu lực trong lúc Pentaho chạy, không làm thay đổi biến môi trường của Windows.</p>
+
+  <h3>2.4 Mở Spoon lần đầu và kiểm tra Java</h3>
+  <ol class="steps">
+    <li><strong>Chạy Spoon từ Command Prompt</strong> để thấy Pentaho đang dùng Java nào:
+      <div class="copy"><code>cd /d C:\data-integration &amp;&amp; Spoon.bat</code><button type="button" data-copy="cd /d C:\data-integration &amp;&amp; Spoon.bat" aria-label="Sao chép lệnh: cd /d C:\data-integration &amp;&amp; Spoon.bat">Sao chép lệnh</button></div>
+    </li>
+    <li><strong>Đọc dòng kiểm tra.</strong> Cửa sổ lệnh phải in ra:
+<pre class="json"><code>DEBUG: Using PENTAHO_JAVA_HOME
+DEBUG: _PENTAHO_JAVA_HOME=C:\JDK17</code></pre>
+      Sau đó cửa sổ Spoon mở ra. Từ lần sau, chỉ cần nhấp đúp <code>C:\data-integration\Spoon.bat</code>.</li>
+  </ol>
+
+  <h3>2.5 Thư mục chứa tệp tải về và kết nối Internet</h3>
+  <ul>
+    <li><strong>Máy có Internet:</strong> mở được đường dẫn ở mục 1.3 bằng trình duyệt là đủ.</li>
+    <li><strong>Tạo sẵn thư mục đích</strong> (bắt buộc):</li>
+  </ul>
+  <div class="copy"><code>C:\staging\om\inbox</code><button type="button" data-copy="C:\staging\om\inbox" aria-label="Sao chép: C:\staging\om\inbox">Sao chép</button></div>
+  <div class="callout warn">
+    <p>Mục HTTP của Pentaho <strong>không tự tạo thư mục</strong>. Thiếu thư mục thì Job báo lỗi “Parent directory … does not exist”.</p>
+  </div>
+  <p>Cách tạo: mở File Explorer, vào ổ <code>C:</code>, tạo lần lượt các thư mục <code>staging</code>, <code>om</code>, <code>inbox</code> lồng nhau. Hoặc mở Command Prompt và chạy lệnh dưới đây; lệnh này tạo luôn các thư mục cha còn thiếu.</p>
+  <div class="copy"><code>mkdir C:\staging\om\inbox</code><button type="button" data-copy="mkdir C:\staging\om\inbox" aria-label="Sao chép lệnh: mkdir C:\staging\om\inbox">Sao chép lệnh</button></div>
+</section>
+
+<section id="duong-dan">
+  <h2><span class="n">3</span><span>Hiểu đường dẫn Open-Meteo</span></h2>
+  <p>Đường dẫn gồm địa chỉ dịch vụ, sau đó là dấu <code>?</code> và các tham số dạng <code>tên=giá trị</code>, nối với nhau bằng dấu <code>&amp;</code>, không có khoảng trắng.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Thành phần</th><th>Giá trị trong ví dụ</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td>Địa chỉ dịch vụ</td><td><code>https://api.open-meteo.com/v1/forecast</code></td><td>Dịch vụ dự báo; kèm được số liệu các ngày đã qua</td></tr>
+      <tr><td><code>latitude</code></td><td><code>21.0285</code></td><td>Vĩ độ, độ thập phân theo WGS84</td></tr>
+      <tr><td><code>longitude</code></td><td><code>105.8542</code></td><td>Kinh độ, độ thập phân theo WGS84</td></tr>
+      <tr><td><code>hourly</code></td><td><code>temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m</code></td><td>Các biến lấy theo giờ, cách nhau bằng dấu phẩy</td></tr>
+      <tr><td><code>past_days</code></td><td><code>3</code></td><td>Số ngày đã qua cần lấy, từ 0 đến 92</td></tr>
+      <tr><td><code>forecast_days</code></td><td><code>0</code></td><td>Số ngày dự báo, từ 0 đến 16 (mặc định 7); 0 là không lấy dự báo</td></tr>
+      <tr><td><code>timezone</code></td><td><code>UTC</code></td><td>Múi giờ của cột thời gian; nếu bỏ trống, mặc định là GMT</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>Phần lớn các biến là giá trị tức thời tại giờ ghi trong cột thời gian; riêng <code>precipitation</code> là tổng của giờ trước đó.</li>
+    <li>JSON trả về ghi <code>"timezone": "GMT"</code>; múi giờ này lệch 0 giờ, tức trùng với UTC.</li>
+    <li>Muốn lấy số liệu lịch sử theo khoảng ngày tự chọn, dùng dịch vụ lưu trữ ở <a href="#lich-su">Phụ lục 9.2</a>.</li>
+  </ul>
+</section>
+
+<section id="tao-job">
+  <h2><span class="n">4</span><span>Tạo Job trong Spoon</span></h2>
+  <figure>
+    <svg viewBox="0 0 560 168" role="img" aria-label="Vùng vẽ của Job: mục Start nối sang mục HTTP">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <rect class="d-canvas" x="8" y="8" width="544" height="152" rx="10"/>
+      <circle class="d-icon" cx="130" cy="70" r="26"/>
+      <path class="d-icon-fill" d="M121 57L143 70L121 83z"/>
+      <text class="d-title" x="130" y="128" text-anchor="middle">Start</text>
+      <path class="d-line" d="M160 70H392" marker-end="url(#ah2)"/>
+      <rect class="d-icon" x="400" y="44" width="52" height="52" rx="10"/>
+      <circle class="d-icon" cx="426" cy="70" r="15"/>
+      <path class="d-icon" d="M411 70H441M426 55C418 63 418 77 426 85M426 55C434 63 434 77 426 85"/>
+      <text class="d-title" x="426" y="128" text-anchor="middle">Tải Open-Meteo GV-01</text>
+      <text class="d-small" x="276" y="60" text-anchor="middle">hop: giữ Shift rồi kéo</text>
+    </svg>
+    <figcaption>Job hoàn chỉnh chỉ có hai mục: Start và HTTP, nối bằng một hop.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Tạo Job mới.</strong> Trong Spoon, chọn <code>File → New → Job</code>. Một thẻ Job trống mở ra.</li>
+    <li><strong>Thêm mục Start.</strong> Ở tab <code>Design</code> bên trái, gõ <code>start</code> vào ô Search, rồi kéo <code>Start</code> (nhóm <code>General</code>) thả vào vùng vẽ.</li>
+    <li><strong>Thêm mục HTTP.</strong> Xóa ô Search, gõ <code>http</code>, rồi kéo <code>HTTP</code> (nhóm <code>File management</code>) thả bên phải Start.</li>
+    <li><strong>Nối hop.</strong> Giữ phím Shift, nhấn giữ chuột trái trên biểu tượng Start, kéo sang biểu tượng HTTP rồi buông chuột. Một mũi tên nối Start với HTTP xuất hiện. Có thể kéo bằng nút chuột giữa mà không cần giữ Shift.</li>
+    <li><strong>Điền mục HTTP.</strong> Nhấp đúp vào biểu tượng HTTP. Ở tab <code>General</code>, điền theo bảng dưới rồi bấm <code>OK</code>.
+      <div class="tablewrap">
+      <table>
+        <thead><tr><th>Ô trong hộp thoại</th><th>Giá trị</th></tr></thead>
+        <tbody>
+          <tr><td><code>Name of job entry</code></td><td>Tải Open-Meteo GV-01 (tên dễ hiểu, không bắt buộc)</td></tr>
+          <tr><td><code>URL</code></td><td>Đường dẫn ở mục 1.3, sao chép từ ô dưới bảng</td></tr>
+          <tr><td><code>Run for every result row?</code></td><td>Bỏ chọn (giữ mặc định)</td></tr>
+          <tr><td><code>Target file</code></td><td><code>C:\staging\om\inbox\om_GV-01.json</code></td></tr>
+          <tr><td><code>Append to specified target file?</code></td><td>Bỏ chọn: chạy lại sẽ ghi đè tệp cũ</td></tr>
+          <tr><td><code>Add date and time to file name?</code></td><td>Bỏ chọn; chọn nếu muốn mỗi lần chạy ra một tệp mới</td></tr>
+          <tr><td>Các ô còn lại và tab <code>Headers</code></td><td>Để trống</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="copy"><code>https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC</code><button type="button" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn: https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC">Sao chép đường dẫn</button></div>
+      <div class="copy"><code>C:\staging\om\inbox\om_GV-01.json</code><button type="button" data-copy="C:\staging\om\inbox\om_GV-01.json" aria-label="Sao chép: C:\staging\om\inbox\om_GV-01.json">Sao chép</button></div>
+    </li>
+    <li><strong>Lưu Job.</strong> Chọn <code>File → Save as</code>, đặt tên <code>J_OM_LAY_1_LAN.kjb</code> trong thư mục <code>03_pentaho</code> của nhóm.</li>
+  </ol>
+</section>
+
+<section id="chay-job">
+  <h2><span class="n">5</span><span>Chạy Job</span></h2>
+  <ol class="steps">
+    <li><strong>Bấm chạy.</strong> Nhấn F9, hoặc bấm nút ▷ đầu thanh công cụ của vùng vẽ. Cửa sổ <code>Run Options</code> hiện ra; bấm <code>Run</code>.</li>
+    <li><strong>Đọc nhật ký.</strong> Xem khung <code>Execution Results</code> phía dưới, tab <code>Logging</code>. Chạy đúng sẽ có dòng:
+      <div class="copy"><code>Finished job entry [Tải Open-Meteo GV-01] (result=[true])</code></div>
+    </li>
+    <li><strong>Nếu có dòng ERROR,</strong> tra thông báo trong bảng ở <a href="#loi">mục 8</a>.</li>
+  </ol>
+</section>
+
+<section id="kiem-tra">
+  <h2><span class="n">6</span><span>Kiểm tra tệp tải về</span></h2>
+  <ol class="steps">
+    <li><strong>Mở thư mục.</strong> Vào <code>C:\staging\om\inbox</code> bằng File Explorer. Tệp <code>om_GV-01.json</code> phải có dung lượng vài KB; tệp 0 KB nghĩa là lần gọi bị lỗi (xem mục 8).</li>
+    <li><strong>Mở tệp.</strong> Nhấp chuột phải vào tệp, chọn mở bằng Notepad. Nội dung là một dòng JSON dài, bắt đầu bằng <code>{"latitude":</code>.</li>
+  </ol>
+  <p>Dưới đây là mẫu thật trong đề (tải ngày 07/11/2026 cho Hà Nội), đã xuống dòng cho dễ đọc và cắt mỗi mảng còn 3 phần tử:</p>
+<pre class="json"><code>{
+  "latitude": 21.05448, "longitude": 105.807106, "timezone": "GMT", "elevation": 24.0,
+  "hourly_units": {"time": "iso8601", "temperature_2m": "°C", "relative_humidity_2m": "%",
+                   "precipitation": "mm", "wind_speed_10m": "km/h"},
+  "hourly": {
+    "time":                 ["2026-11-05T00:00", "2026-11-05T01:00", "2026-11-05T02:00"],
+    "temperature_2m":       [25.9, 27.2, 28.5],
+    "relative_humidity_2m": [93, 87, 80],
+    "precipitation":        [0.0, 0.0, 0.0],
+    "wind_speed_10m":       [5.3, 5.8, 7.3]
+  }
+}</code></pre>
+  <p>Các mảng trong <code>hourly</code> là <strong>mảng song song</strong>: phần tử thứ i của mọi mảng thuộc cùng một giờ <code>time[i]</code>. Ghép theo chỉ số i sẽ ra mỗi giờ một dòng số liệu:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>i</th><th>time</th><th>temperature_2m</th><th>relative_humidity_2m</th><th>precipitation</th><th>wind_speed_10m</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td class="num">2026-11-05T00:00</td><td class="num">25.9</td><td class="num">93</td><td class="num">0.0</td><td class="num">5.3</td></tr>
+      <tr><td class="num">1</td><td class="num">2026-11-05T01:00</td><td class="num">27.2</td><td class="num">87</td><td class="num">0.0</td><td class="num">5.8</td></tr>
+      <tr><td class="num">2</td><td class="num">2026-11-05T02:00</td><td class="num">28.5</td><td class="num">80</td><td class="num">0.0</td><td class="num">7.3</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="callout ok">
+    <p><strong>Tệp đạt yêu cầu khi:</strong></p>
+    <ul>
+      <li><code>hourly_units</code> ghi đúng °C, %, mm, km/h;</li>
+      <li>các mảng trong <code>hourly</code> dài bằng nhau; theo mẫu trong đề, mỗi mảng có 72 phần tử, tức 3 ngày × 24 giờ;</li>
+      <li><code>time</code> có dạng <code>yyyy-MM-ddTHH:mm</code>;</li>
+      <li><code>latitude</code>, <code>longitude</code> gần với tọa độ đã gửi.</li>
+    </ul>
+  </div>
+  <p>So với bản tải tay ở mục 1.3, cấu trúc phải giống nhau. Trường <code>generationtime_ms</code> (thời gian máy chủ xử lý) khác nhau giữa hai lần tải là bình thường.</p>
+</section>
+
+<section id="them-diem">
+  <h2><span class="n">7</span><span>Lấy thêm điểm khác mà vẫn không viết mã</span></h2>
+  <h3>Cách 1: sửa rồi chạy lại</h3>
+  <p>Nhấp đúp vào mục HTTP, thay <code>latitude</code>, <code>longitude</code> trong ô <code>URL</code> bằng tọa độ của điểm mới, đổi <code>Target file</code> thành <code>om_&lt;mã điểm&gt;.json</code>, bấm <code>OK</code>, rồi chạy lại như mục 5. Tọa độ và đường dẫn dựng sẵn của từng điểm có ở <a href="#phu-luc">Phụ lục 9.1</a>.</p>
+
+  <h3>Cách 2: nhiều mục HTTP trong một Job</h3>
+  <figure>
+    <svg viewBox="0 0 720 150" role="img" aria-label="Chuỗi Start, HTTP GV-01, Wait for 1 giây, HTTP GV-02, nối tiếp nhau">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs>
+      <circle class="d-icon" cx="40" cy="60" r="20"/>
+      <path class="d-icon-fill" d="M33 50L50 60L33 70z"/>
+      <text class="d-small" x="40" y="102" text-anchor="middle">Start</text>
+      <path class="d-line" d="M62 60H88" marker-end="url(#ah3)"/>
+      <rect class="d-box-accent" x="92" y="34" width="148" height="52" rx="8"/>
+      <text class="d-title" x="166" y="65" text-anchor="middle">HTTP GV-01</text>
+      <path class="d-line" d="M242 60H276" marker-end="url(#ah3)"/>
+      <rect class="d-box" x="280" y="34" width="148" height="52" rx="8"/>
+      <text class="d-title" x="354" y="65" text-anchor="middle">Wait for 1 giây</text>
+      <path class="d-line" d="M430 60H464" marker-end="url(#ah3)"/>
+      <rect class="d-box-accent" x="468" y="34" width="148" height="52" rx="8"/>
+      <text class="d-title" x="542" y="65" text-anchor="middle">HTTP GV-02</text>
+      <path class="d-line" d="M618 60H648" marker-end="url(#ah3)"/>
+      <text class="d-title" x="668" y="65">…</text>
+      <path class="d-line" d="M259 66V102" stroke-dasharray="2 4"/>
+      <path class="d-line" d="M447 66V102" stroke-dasharray="2 4"/>
+      <text class="d-small" x="259" y="118" text-anchor="middle">Unconditional</text>
+      <text class="d-small" x="447" y="118" text-anchor="middle">Unconditional</text>
+    </svg>
+    <figcaption>Một lần Run tải lần lượt nhiều điểm, nghỉ 1 giây giữa hai lần gọi.</figcaption>
+  </figure>
+  <ol class="steps">
+    <li><strong>Nhân bản mục HTTP.</strong> Bấm chọn mục HTTP đã có, nhấn Ctrl+C rồi Ctrl+V. Trong bản sao, sửa <code>Name of job entry</code>, <code>URL</code> và <code>Target file</code> cho điểm mới.</li>
+    <li><strong>Thêm khoảng nghỉ.</strong> Kéo mục <code>Wait for</code> (nhóm <code>Conditions</code>) đặt giữa hai mục HTTP. Nhấp đúp, đặt <code>Maximum timeout</code> = <code>1</code> và đơn vị <code>Seconds</code>. Đề yêu cầu nghỉ ít nhất 1 giây giữa hai lần gọi cùng một API.</li>
+    <li><strong>Nối hop theo thứ tự:</strong> HTTP GV-01, rồi Wait for, rồi HTTP GV-02.</li>
+    <li><strong>Đổi kiểu hop.</strong> Hop nối sau một mục mặc định là <code>Follow When Result is True</code>: mục trước lỗi thì các mục sau không chạy. Muốn các điểm còn lại vẫn tải dù một điểm lỗi, nhấp chuột phải vào từng hop, chọn <code>Evaluation → Unconditional</code>.</li>
+  </ol>
+</section>
+
+<section id="loi">
+  <h2><span class="n">8</span><span>Lỗi thường gặp</span></h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Dấu hiệu trong Logging</th><th>Nguyên nhân</th><th>Cách xử lý</th></tr></thead>
+    <tbody>
+      <tr><td><code>Error creating output file! Parent directory [file:///C:/staging/om/inbox] does not exist.</code></td><td>Chưa tạo thư mục đích</td><td>Tạo thư mục theo mục 2 rồi chạy lại</td></tr>
+      <tr><td><code>Error getting file from HTTP : StatusCode: 400</code>; tệp đích có dung lượng 0 KB</td><td>Open-Meteo từ chối đường dẫn: thường do đảo vĩ độ và kinh độ, dùng dấu phẩy thập phân, hoặc gõ sai tên biến</td><td>Mở đúng đường dẫn đó bằng trình duyệt: Open-Meteo trả JSON có <code>"error": true</code> và <code>"reason"</code> nói rõ lỗi. Sửa ô <code>URL</code> rồi chạy lại</td></tr>
+      <tr><td><code>java.net.UnknownHostException: api.open-meteo.com</code></td><td>Máy không ra được Internet, hoặc mạng chặn địa chỉ này</td><td>Thử mở đường dẫn ở mục 1.3 bằng trình duyệt. Nếu mạng bắt buộc đi qua proxy, điền máy chủ proxy và <code>Proxy port</code> trong mục HTTP</td></tr>
+      <tr><td>Chạy lại thì tệp cũ biến mất</td><td><code>Append to specified target file?</code> và <code>Add date and time to file name?</code> đều bỏ chọn nên tệp bị ghi đè</td><td>Muốn giữ mọi lần tải: chọn <code>Add date and time to file name?</code> hoặc đổi tên tệp đích</td></tr>
+      <tr><td>Các mục HTTP phía sau không chạy</td><td>Hop mặc định <code>Follow When Result is True</code> và một mục phía trước đã lỗi</td><td>Sửa lỗi của mục phía trước, hoặc đổi hop sang <code>Unconditional</code> (mục 7)</td></tr>
+      <tr><td>Spoon không mở, hoặc cửa sổ lệnh không in dòng <code>DEBUG: _PENTAHO_JAVA_HOME=C:\JDK17</code></td><td>Thiếu dòng <code>set</code> trong <code>set-pentaho-env.bat</code>, gõ sai dấu nháy, hoặc thư mục <code>C:\JDK17</code> không có <code>bin\java.exe</code></td><td>Làm lại mục 2.2 và 2.3, rồi chạy Spoon từ Command Prompt như mục 2.4 để xem dòng kiểm tra</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="phu-luc">
+  <h2><span class="n">9</span><span>Phụ lục</span></h2>
+  <h3>9.1 Tọa độ các điểm trong đề</h3>
+  <p>42 điểm lấy nguyên văn từ bảng phân công địa điểm của đề. “Mở” xem ngay dữ liệu 3 ngày gần nhất của điểm đó trên trình duyệt; “Sao chép” lấy đường dẫn để dán vào ô <code>URL</code> của mục HTTP.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Mã điểm</th><th>Tên điểm</th><th>Vĩ độ (°B)</th><th>Kinh độ (°Đ)</th><th>Đường dẫn</th></tr></thead>
+    <tbody>
+<tr><td>GV-01</td><td>Hà Nội (Hoàn Kiếm)</td><td class="num">21.0285</td><td class="num">105.8542</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.0285&amp;longitude=105.8542&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm GV-01">Sao chép</button></td></tr>
+<tr><td>GV-02</td><td>TP.HCM (Bến Thành)</td><td class="num">10.7769</td><td class="num">106.7009</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.7769&amp;longitude=106.7009&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.7769&amp;longitude=106.7009&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm GV-02">Sao chép</button></td></tr>
+<tr><td>N01-01</td><td>Bắc Ninh</td><td class="num">21.186</td><td class="num">106.076</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.186&amp;longitude=106.076&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.186&amp;longitude=106.076&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N01-01">Sao chép</button></td></tr>
+<tr><td>N01-02</td><td>Vĩnh Yên</td><td class="num">21.310</td><td class="num">105.597</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.310&amp;longitude=105.597&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.310&amp;longitude=105.597&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N01-02">Sao chép</button></td></tr>
+<tr><td>N01-03</td><td>Thái Nguyên</td><td class="num">21.594</td><td class="num">105.848</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.594&amp;longitude=105.848&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.594&amp;longitude=105.848&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N01-03">Sao chép</button></td></tr>
+<tr><td>N01-04</td><td>Sơn Tây</td><td class="num">21.138</td><td class="num">105.505</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.138&amp;longitude=105.505&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.138&amp;longitude=105.505&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N01-04">Sao chép</button></td></tr>
+<tr><td>N02-01</td><td>Hải Phòng – Lê Chân</td><td class="num">20.856</td><td class="num">106.683</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=20.856&amp;longitude=106.683&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=20.856&amp;longitude=106.683&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N02-01">Sao chép</button></td></tr>
+<tr><td>N02-02</td><td>Hải Dương</td><td class="num">20.940</td><td class="num">106.331</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=20.940&amp;longitude=106.331&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=20.940&amp;longitude=106.331&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N02-02">Sao chép</button></td></tr>
+<tr><td>N02-03</td><td>Thái Bình</td><td class="num">20.447</td><td class="num">106.336</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=20.447&amp;longitude=106.336&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=20.447&amp;longitude=106.336&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N02-03">Sao chép</button></td></tr>
+<tr><td>N02-04</td><td>Nam Định</td><td class="num">20.434</td><td class="num">106.177</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=20.434&amp;longitude=106.177&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=20.434&amp;longitude=106.177&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N02-04">Sao chép</button></td></tr>
+<tr><td>N03-01</td><td>Hạ Long</td><td class="num">20.951</td><td class="num">107.080</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=20.951&amp;longitude=107.080&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=20.951&amp;longitude=107.080&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N03-01">Sao chép</button></td></tr>
+<tr><td>N03-02</td><td>Cẩm Phả</td><td class="num">21.012</td><td class="num">107.292</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.012&amp;longitude=107.292&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.012&amp;longitude=107.292&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N03-02">Sao chép</button></td></tr>
+<tr><td>N03-03</td><td>Móng Cái</td><td class="num">21.524</td><td class="num">107.966</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.524&amp;longitude=107.966&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.524&amp;longitude=107.966&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N03-03">Sao chép</button></td></tr>
+<tr><td>N03-04</td><td>Uông Bí</td><td class="num">21.036</td><td class="num">106.774</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=21.036&amp;longitude=106.774&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=21.036&amp;longitude=106.774&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N03-04">Sao chép</button></td></tr>
+<tr><td>N04-01</td><td>Huế</td><td class="num">16.463</td><td class="num">107.590</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=16.463&amp;longitude=107.590&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=16.463&amp;longitude=107.590&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N04-01">Sao chép</button></td></tr>
+<tr><td>N04-02</td><td>Đông Hà</td><td class="num">16.816</td><td class="num">107.100</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=16.816&amp;longitude=107.100&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=16.816&amp;longitude=107.100&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N04-02">Sao chép</button></td></tr>
+<tr><td>N04-03</td><td>Đồng Hới</td><td class="num">17.468</td><td class="num">106.622</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=17.468&amp;longitude=106.622&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=17.468&amp;longitude=106.622&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N04-03">Sao chép</button></td></tr>
+<tr><td>N04-04</td><td>A Lưới</td><td class="num">16.283</td><td class="num">107.233</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=16.283&amp;longitude=107.233&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=16.283&amp;longitude=107.233&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N04-04">Sao chép</button></td></tr>
+<tr><td>N05-01</td><td>Đà Nẵng – Hải Châu</td><td class="num">16.060</td><td class="num">108.221</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=16.060&amp;longitude=108.221&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=16.060&amp;longitude=108.221&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N05-01">Sao chép</button></td></tr>
+<tr><td>N05-02</td><td>Hội An</td><td class="num">15.880</td><td class="num">108.335</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=15.880&amp;longitude=108.335&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=15.880&amp;longitude=108.335&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N05-02">Sao chép</button></td></tr>
+<tr><td>N05-03</td><td>Tam Kỳ</td><td class="num">15.573</td><td class="num">108.474</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=15.573&amp;longitude=108.474&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=15.573&amp;longitude=108.474&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N05-03">Sao chép</button></td></tr>
+<tr><td>N05-04</td><td>Quảng Ngãi</td><td class="num">15.120</td><td class="num">108.792</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=15.120&amp;longitude=108.792&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=15.120&amp;longitude=108.792&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N05-04">Sao chép</button></td></tr>
+<tr><td>N06-01</td><td>Nha Trang</td><td class="num">12.238</td><td class="num">109.197</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=12.238&amp;longitude=109.197&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=12.238&amp;longitude=109.197&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N06-01">Sao chép</button></td></tr>
+<tr><td>N06-02</td><td>Cam Ranh</td><td class="num">11.921</td><td class="num">109.159</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=11.921&amp;longitude=109.159&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=11.921&amp;longitude=109.159&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N06-02">Sao chép</button></td></tr>
+<tr><td>N06-03</td><td>Phan Rang – Tháp Chàm</td><td class="num">11.565</td><td class="num">108.988</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=11.565&amp;longitude=108.988&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=11.565&amp;longitude=108.988&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N06-03">Sao chép</button></td></tr>
+<tr><td>N06-04</td><td>Tuy Hòa</td><td class="num">13.096</td><td class="num">109.301</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=13.096&amp;longitude=109.301&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=13.096&amp;longitude=109.301&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N06-04">Sao chép</button></td></tr>
+<tr><td>N07-01</td><td>Đà Lạt</td><td class="num">11.940</td><td class="num">108.458</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=11.940&amp;longitude=108.458&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=11.940&amp;longitude=108.458&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N07-01">Sao chép</button></td></tr>
+<tr><td>N07-02</td><td>Bảo Lộc</td><td class="num">11.548</td><td class="num">107.808</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=11.548&amp;longitude=107.808&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=11.548&amp;longitude=107.808&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N07-02">Sao chép</button></td></tr>
+<tr><td>N07-03</td><td>Gia Nghĩa</td><td class="num">12.004</td><td class="num">107.690</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=12.004&amp;longitude=107.690&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=12.004&amp;longitude=107.690&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N07-03">Sao chép</button></td></tr>
+<tr><td>N07-04</td><td>Phan Thiết</td><td class="num">10.928</td><td class="num">108.102</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.928&amp;longitude=108.102&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.928&amp;longitude=108.102&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N07-04">Sao chép</button></td></tr>
+<tr><td>N08-01</td><td>Thủ Dầu Một</td><td class="num">10.980</td><td class="num">106.652</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.980&amp;longitude=106.652&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.980&amp;longitude=106.652&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N08-01">Sao chép</button></td></tr>
+<tr><td>N08-02</td><td>Vũng Tàu</td><td class="num">10.346</td><td class="num">107.084</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.346&amp;longitude=107.084&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.346&amp;longitude=107.084&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N08-02">Sao chép</button></td></tr>
+<tr><td>N08-03</td><td>Biên Hòa</td><td class="num">10.957</td><td class="num">106.843</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.957&amp;longitude=106.843&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.957&amp;longitude=106.843&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N08-03">Sao chép</button></td></tr>
+<tr><td>N08-04</td><td>Củ Chi</td><td class="num">10.973</td><td class="num">106.493</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.973&amp;longitude=106.493&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.973&amp;longitude=106.493&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N08-04">Sao chép</button></td></tr>
+<tr><td>N09-01</td><td>Cần Thơ – Ninh Kiều</td><td class="num">10.034</td><td class="num">105.788</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.034&amp;longitude=105.788&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.034&amp;longitude=105.788&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N09-01">Sao chép</button></td></tr>
+<tr><td>N09-02</td><td>Vĩnh Long</td><td class="num">10.254</td><td class="num">105.972</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.254&amp;longitude=105.972&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.254&amp;longitude=105.972&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N09-02">Sao chép</button></td></tr>
+<tr><td>N09-03</td><td>Sóc Trăng</td><td class="num">9.603</td><td class="num">105.980</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=9.603&amp;longitude=105.980&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=9.603&amp;longitude=105.980&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N09-03">Sao chép</button></td></tr>
+<tr><td>N09-04</td><td>Cao Lãnh</td><td class="num">10.460</td><td class="num">105.633</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.460&amp;longitude=105.633&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.460&amp;longitude=105.633&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N09-04">Sao chép</button></td></tr>
+<tr><td>N10-01</td><td>Phú Quốc – Dương Đông</td><td class="num">10.217</td><td class="num">103.960</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.217&amp;longitude=103.960&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.217&amp;longitude=103.960&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N10-01">Sao chép</button></td></tr>
+<tr><td>N10-02</td><td>Rạch Giá</td><td class="num">10.012</td><td class="num">105.081</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.012&amp;longitude=105.081&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.012&amp;longitude=105.081&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N10-02">Sao chép</button></td></tr>
+<tr><td>N10-03</td><td>Hà Tiên</td><td class="num">10.383</td><td class="num">104.488</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.383&amp;longitude=104.488&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.383&amp;longitude=104.488&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N10-03">Sao chép</button></td></tr>
+<tr><td>N10-04</td><td>Long Xuyên</td><td class="num">10.386</td><td class="num">105.435</td><td class="act"><a href="https://api.open-meteo.com/v1/forecast?latitude=10.386&amp;longitude=105.435&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" target="_blank" rel="noopener">Mở</a><button type="button" class="mini" data-copy="https://api.open-meteo.com/v1/forecast?latitude=10.386&amp;longitude=105.435&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=3&amp;forecast_days=0&amp;timezone=UTC" aria-label="Sao chép đường dẫn điểm N10-04">Sao chép</button></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="lich-su">9.2 Lấy số liệu lịch sử theo khoảng ngày</h3>
+  <p>Dùng dịch vụ lưu trữ <code>archive-api</code> với hai tham số bắt buộc <code>start_date</code> và <code>end_date</code>, dạng <code>yyyy-mm-dd</code>. Ví dụ điểm GV-01, cả tháng 10/2026:</p>
+  <div class="copy"><code>https://archive-api.open-meteo.com/v1/archive?latitude=21.0285&amp;longitude=105.8542&amp;start_date=2026-10-01&amp;end_date=2026-10-31&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;timezone=UTC</code><button type="button" data-copy="https://archive-api.open-meteo.com/v1/archive?latitude=21.0285&amp;longitude=105.8542&amp;start_date=2026-10-01&amp;end_date=2026-10-31&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;timezone=UTC" aria-label="Sao chép đường dẫn: https://archive-api.open-meteo.com/v1/archive?latitude=21.0285&amp;longitude=105.8542&amp;start_date=2026-10-01&amp;end_date=2026-10-31&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;timezone=UTC">Sao chép đường dẫn</button></div>
+  <p>Theo tài liệu Open-Meteo, nguồn ERA5 của dịch vụ này cập nhật hằng ngày nhưng trễ khoảng 5 ngày; số liệu của hôm qua nên lấy bằng <code>past_days</code> của dịch vụ dự báo (mục 3).</p>
+
+  <h3>9.3 Nguồn tham khảo</h3>
+  <ul>
+    <li><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo – Weather Forecast API</a>: tham số, biến, đơn vị, cách báo lỗi.</li>
+    <li><a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">Open-Meteo – Historical Weather API</a>: dịch vụ lưu trữ, <code>start_date</code>, <code>end_date</code>.</li>
+    <li><a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener">Open-Meteo – Điều khoản sử dụng</a>.</li>
+    <li><a href="https://pentaho.com/wp-content/uploads/2024/04/three-steps-to-install-pentaho-data-integration-ce.pdf" target="_blank" rel="noopener">Pentaho – Three steps to install Pentaho Data Integration CE</a>: yêu cầu Java SE 64-bit, bản 11 đến 18.</li>
+    <li><a href="https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21.1%2B2" target="_blank" rel="noopener">Eclipse Temurin 17.0.21.1+2</a>: trang phát hành gói JDK và mã SHA-256.</li>
+    <li><a href="https://github.com/ambientelivre/legacy-pentaho-ce" target="_blank" rel="noopener">Kho lưu trữ Pentaho CE trên GitHub</a>: nơi lưu gói PDI 9.4.</li>
+    <li>Đề bài thực hành DWH – Dữ liệu thời tiết, học phần IS237: bối cảnh, bảng phân công địa điểm, mẫu JSON.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<footer class="note">
+  <p>Các nhãn nút và ô trong hộp thoại được đối chiếu với bộ chữ tiếng Anh của Pentaho Data Integration 9.4.0.0-343. Job hai mục đã được chạy thử trên PDI 9.4 với JDK 17, gọi tới một máy chủ thử nghiệm trả dữ liệu cùng định dạng với Open-Meteo. Các thông báo lỗi ở mục 8 lấy từ những lần chạy thử đó, riêng phần đường dẫn được viết lại theo máy Windows.</p>
+</footer>
+</div>
+
+<script>
+document.addEventListener('click', async function (ev) {
+  var btn = ev.target.closest('button[data-copy]');
+  if (!btn) return;
+  var text = btn.getAttribute('data-copy');
+  var ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (err) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    document.body.removeChild(ta);
+  }
+  var label = btn.textContent;
+  btn.textContent = ok ? 'Đã sao chép' : 'Chưa sao chép được';
+  btn.disabled = true;
+  setTimeout(function () { btn.textContent = label; btn.disabled = false; }, 1600);
+});
+</script>
+</body>
+</html>

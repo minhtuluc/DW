@@ -1,0 +1,7 @@
+# Cau hinh ket noi va thu muc cho Pentaho Data Integration (khong chua mat khau)
+DWH_DB_HOST=localhost
+DWH_DB_PORT=1433
+DWH_DB_NAME=PJICO_DWH
+DWH_JDBC_URL=jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;
+STAGING_DIR=C:\staging
+GROUP_CODE=HN

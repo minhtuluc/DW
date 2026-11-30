@@ -1,0 +1,586 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_OM</name>
+    <description/>
+    <extended_description/>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <trans_status>0</trans_status>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>BATCH_ID</name><default_value>0</default_value><description/></parameter>
+    </parameters>
+    <log>
+      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
+      <perf-log-table><connection/><schema/><table/><interval/><timeout_days/></perf-log-table>
+      <channel-log-table><connection/><schema/><table/><timeout_days/></channel-log-table>
+      <step-log-table><connection/><schema/><table/><timeout_days/></step-log-table>
+      <metrics-log-table><connection/><schema/><table/><timeout_days/></metrics-log-table>
+    </log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <shared_objects_file/>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/11/26 17:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/26 17:00:00.000</modified_date>
+    <key_for_session_key/>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads/>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server/>
+    <type>GENERIC</type>
+    <access>Native</access>
+    <database/>
+    <port>-1</port>
+    <username/>
+    <password>Encrypted </password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>CUSTOM_DRIVER_CLASS</code><attribute>com.microsoft.sqlserver.jdbc.SQLServerDriver</attribute></attribute>
+      <attribute><code>CUSTOM_URL</code><attribute>jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>-1</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>N</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>N</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Trigger</from><to>Parse Open-Meteo JSON</to><enabled>Y</enabled></hop>
+    <hop><from>Parse Open-Meteo JSON</from><to>Write StgWeatherHourly (OM)</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Trigger</name>
+    <type>DataGrid</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>trigger_id</name><type>Integer</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>1</item></line>
+    </data>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Parse Open-Meteo JSON</name>
+    <type>ScriptValueMod</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var DWH_JDBC_URL = &quot;jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;&quot;;
+function endsWithStr(s, suf) { var a = String(s); var b = String(suf); return a.length &gt;= b.length &amp;&amp; a.substring(a.length - b.length) === b; }
+function openDwhConn() {
+    java.lang.Class.forName(&quot;com.microsoft.sqlserver.jdbc.SQLServerDriver&quot;);
+    return java.sql.DriverManager.getConnection(DWH_JDBC_URL);
+}
+function sha1File(path) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function sha1String(s) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = new java.lang.String(s).getBytes(&quot;UTF-8&quot;);
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function moveFileSafe(srcPath, destDir, destName) {
+    var dir = java.nio.file.Paths.get(destDir);
+    java.nio.file.Files.createDirectories(dir);
+    var tgt = dir.resolve(destName);
+    java.nio.file.Files.move(java.nio.file.Paths.get(srcPath), tgt, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    return String(tgt.toString());
+}
+function readUtf8(path) {
+    return String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), &quot;UTF-8&quot;));
+}
+function readLocations() {
+    var lines = readUtf8(&quot;C:\\staging\\_config\\locations.csv&quot;).split(/\r?\n/);
+    var res = [];
+    for (var i = 1; i &lt; lines.length; i++) {
+        var ln = lines[i].trim();
+        if (!ln) continue;
+        var p = ln.split(&quot;,&quot;);
+        res.push({ code: p[0].trim(), name: p[1].trim(), lat: p[2].trim(), lon: p[3].trim(), icao: p[4].trim(), provRaw: p[5].trim() });
+    }
+    return res;
+}
+function utcMillisToVnDateHour(utcMs) {
+    var vnMs = utcMs + 7 * 3600 * 1000;
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(vnMs);
+    var y = cal.get(java.util.Calendar.YEAR);
+    var m = cal.get(java.util.Calendar.MONTH) + 1;
+    var d = cal.get(java.util.Calendar.DAY_OF_MONTH);
+    var h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+    var dk = y * 10000 + m * 100 + d;
+    return { dateKey: dk, hourKey: h };
+}
+function parseIsoUtcMillis(isoStr) {
+    // Handles 2026-11-05T00:00 or 2026-11-07T04:00:00.000Z or 2021-01-01 00:00
+    var s = String(isoStr).trim().replace(&quot; &quot;, &quot;T&quot;);
+    if (s.length == 16) s += &quot;:00&quot;;
+    if (s.indexOf(&quot;Z&quot;) &lt; 0) s += &quot;Z&quot;;
+    return java.time.Instant.parse(s).toEpochMilli();
+}
+function fmtUtcDateCompact(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcDateIso(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d-%02d-%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcStamp(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02dT%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.HOUR_OF_DAY)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MINUTE)));
+}
+function toUtcTimestamp(utcMs) {
+    var ldt = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(utcMs), java.time.ZoneOffset.UTC);
+    return java.sql.Timestamp.valueOf(ldt);
+}
+
+var STG_WEATHER_FIELDS = [
+    &quot;BatchId&quot;, &quot;FileId&quot;, &quot;SourceCode&quot;, &quot;LocationCode&quot;, &quot;ObservationUtc&quot;,
+    &quot;DateKey&quot;, &quot;HourKey&quot;, &quot;Temperature_C&quot;, &quot;Dewpoint_C&quot;, &quot;Humidity_Pct&quot;,
+    &quot;Precip_mm&quot;, &quot;WindSpeed_ms&quot;, &quot;Channel&quot;, &quot;ReportType&quot;, &quot;Completeness&quot;,
+    &quot;IsCor&quot;, &quot;MinutePart&quot;, &quot;RowOrder&quot;
+];
+
+function scanInboxForSource(subFolder, dbSourceCode, extLower) {
+    var dir = java.nio.file.Paths.get(&quot;C:\\staging\\&quot; + subFolder + &quot;\\inbox&quot;);
+    var results = [];
+    if (!java.nio.file.Files.exists(dir)) return results;
+    var st = java.nio.file.Files.list(dir);
+    var arr = st.toArray();
+    st.close();
+    arr.sort();
+    var conn = openDwhConn();
+    try {
+        for (var i = 0; i &lt; arr.length; i++) {
+            var p = arr[i];
+            if (java.nio.file.Files.isDirectory(p)) continue;
+            var fn = String(p.getFileName().toString());
+            if (!endsWithStr(fn.toLowerCase(), extLower)) continue;
+            var fp = String(p.toString());
+            var fsize = Number(java.nio.file.Files.size(p));
+            if (fsize &lt;= 10) {
+                moveFileSafe(fp, &quot;C:\\staging\\&quot; + subFolder + &quot;\\error&quot;, fn);
+                continue;
+            }
+            var fhash = sha1File(fp);
+
+            var chk = conn.prepareStatement(&quot;SELECT FileId, Status FROM etl.FileLog WHERE SourceCode = ? AND FileHash = ? AND Status IN (N&apos;NEW&apos;, N&apos;LOADED&apos;)&quot;);
+            chk.setString(1, dbSourceCode);
+            chk.setString(2, fhash);
+            var rs = chk.executeQuery();
+            var existingId = null;
+            var existingStatus = null;
+            if (rs.next()) {
+                existingId = rs.getLong(1);
+                existingStatus = String(rs.getString(2));
+            }
+            rs.close();
+            chk.close();
+
+            if (existingStatus == &quot;LOADED&quot;) {
+                moveFileSafe(fp, &quot;C:\\staging\\&quot; + subFolder + &quot;\\duplicate&quot;, fn);
+                var insDup = conn.prepareStatement(&quot;INSERT INTO etl.FileLog (SourceCode, FileName, FileHash, FileSize, Status) VALUES (?,?,?,?,N&apos;DUPLICATE&apos;)&quot;);
+                insDup.setString(1, dbSourceCode);
+                insDup.setString(2, fn);
+                insDup.setString(3, fhash);
+                insDup.setLong(4, fsize);
+                insDup.executeUpdate();
+                insDup.close();
+                continue;
+            }
+
+            if (existingId == null) {
+                var insNew = conn.prepareStatement(
+                    &quot;INSERT INTO etl.FileLog (SourceCode, FileName, FileHash, FileSize, Status) VALUES (?,?,?,?,N&apos;NEW&apos;)&quot;,
+                    java.sql.Statement.RETURN_GENERATED_KEYS
+                );
+                insNew.setString(1, dbSourceCode);
+                insNew.setString(2, fn);
+                insNew.setString(3, fhash);
+                insNew.setLong(4, fsize);
+                insNew.executeUpdate();
+                var gk = insNew.getGeneratedKeys();
+                if (gk.next()) existingId = gk.getLong(1);
+                gk.close();
+                insNew.close();
+            }
+
+            results.push({ fileId: Number(existingId), filePath: fp, fileName: fn });
+        }
+    } finally {
+        conn.close();
+    }
+    return results;
+}
+
+function inferChannelFromFilename(fn) {
+    // History files have YYYY0101_YYYY... (&gt;= 30 days span) or iem_ prefix
+    var low = fn.toLowerCase();
+    if (low.indexOf(&quot;iem_&quot;) === 0) return &quot;Lịch sử&quot;;
+    var m = fn.match(/_(\d{8})_(\d{8})_/);
+    if (m) {
+        var d1 = java.time.LocalDate.parse(m[1], java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        var d2 = java.time.LocalDate.parse(m[2], java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+        var days = java.time.temporal.ChronoUnit.DAYS.between(d1, d2);
+        if (days &gt; 45) return &quot;Lịch sử&quot;;
+    }
+    return &quot;Định kỳ&quot;;
+}
+
+function inferLocFromFilename(fn, prefix) {
+    // e.g. om_HN-01_2026... or np_HN-01_2026...
+    var parts = fn.split(&quot;_&quot;);
+    if (parts.length &gt;= 2) return parts[1];
+    return &quot;UNK&quot;;
+}
+
+var batchId = parseInt(String(getVariable(&quot;BATCH_ID&quot;, &quot;0&quot;)), 10);
+var files = scanInboxForSource(&quot;om&quot;, &quot;OM&quot;, &quot;.json&quot;);
+var outMeta = getOutputRowMeta();
+var nowMs = java.lang.System.currentTimeMillis();
+
+var iBatch = outMeta.indexOfValue(&quot;BatchId&quot;);
+var iFile  = outMeta.indexOfValue(&quot;FileId&quot;);
+var iSrc   = outMeta.indexOfValue(&quot;SourceCode&quot;);
+var iLoc   = outMeta.indexOfValue(&quot;LocationCode&quot;);
+var iObs   = outMeta.indexOfValue(&quot;ObservationUtc&quot;);
+var iDk    = outMeta.indexOfValue(&quot;DateKey&quot;);
+var iHk    = outMeta.indexOfValue(&quot;HourKey&quot;);
+var iTemp  = outMeta.indexOfValue(&quot;Temperature_C&quot;);
+var iDew   = outMeta.indexOfValue(&quot;Dewpoint_C&quot;);
+var iHum   = outMeta.indexOfValue(&quot;Humidity_Pct&quot;);
+var iPrec  = outMeta.indexOfValue(&quot;Precip_mm&quot;);
+var iWind  = outMeta.indexOfValue(&quot;WindSpeed_ms&quot;);
+var iChan  = outMeta.indexOfValue(&quot;Channel&quot;);
+var iRep   = outMeta.indexOfValue(&quot;ReportType&quot;);
+var iComp  = outMeta.indexOfValue(&quot;Completeness&quot;);
+var iCor   = outMeta.indexOfValue(&quot;IsCor&quot;);
+var iMin   = outMeta.indexOfValue(&quot;MinutePart&quot;);
+var iOrd   = outMeta.indexOfValue(&quot;RowOrder&quot;);
+
+for (var f = 0; f &lt; files.length; f++) {
+    var fi = files[f];
+    var obj;
+    try {
+        obj = JSON.parse(readUtf8(fi.filePath));
+    } catch (e) {
+        moveFileSafe(fi.filePath, &quot;C:\\staging\\om\\error&quot;, fi.fileName);
+        continue;
+    }
+    if (!obj || !obj.hourly || !obj.hourly.time) continue;
+    var locCode = inferLocFromFilename(fi.fileName, &quot;om_&quot;);
+    var channel = inferChannelFromFilename(fi.fileName);
+    var times = obj.hourly.time;
+    var temps = obj.hourly.temperature_2m || [];
+    var hums  = obj.hourly.relative_humidity_2m || [];
+    var precs = obj.hourly.precipitation || [];
+    var winds = obj.hourly.wind_speed_10m || [];
+
+    for (var i = 0; i &lt; times.length; i++) {
+        var utcMs = parseIsoUtcMillis(times[i]);
+        if (utcMs &gt; nowMs) continue; // Loc gio tuong lai
+        var vn = utcMillisToVnDateHour(utcMs);
+
+        var tC = (temps[i] !== null &amp;&amp; temps[i] !== undefined) ? java.lang.Double.valueOf(Number(temps[i])) : null;
+        var rh = (hums[i]  !== null &amp;&amp; hums[i]  !== undefined) ? java.lang.Double.valueOf(Number(hums[i]))  : null;
+        var pr = (precs[i] !== null &amp;&amp; precs[i] !== undefined) ? java.lang.Double.valueOf(Number(precs[i])) : null;
+        var ws = (winds[i] !== null &amp;&amp; winds[i] !== undefined) ? java.lang.Double.valueOf(Math.round((Number(winds[i]) / 3.6) * 100) / 100) : null;
+        var comp = (tC != null &amp;&amp; rh != null &amp;&amp; pr != null &amp;&amp; ws != null) ? &quot;Đủ&quot; : &quot;Thiếu một phần&quot;;
+
+        var row = createRowCopy(outMeta.size());
+        row[iBatch] = java.lang.Long.valueOf(batchId);
+        row[iFile]  = java.lang.Long.valueOf(fi.fileId);
+        row[iSrc]   = &quot;OM&quot;;
+        row[iLoc]   = locCode;
+        row[iObs]   = toUtcTimestamp(utcMs);
+        row[iDk]    = java.lang.Long.valueOf(vn.dateKey);
+        row[iHk]    = java.lang.Long.valueOf(vn.hourKey);
+        row[iTemp]  = tC;
+        row[iDew]   = null;
+        row[iHum]   = rh;
+        row[iPrec]  = pr;
+        row[iWind]  = ws;
+        row[iChan]  = channel;
+        row[iRep]   = &quot;Gốc&quot;;
+        row[iComp]  = comp;
+        row[iCor]   = java.lang.Long.valueOf(0);
+        row[iMin]   = java.lang.Long.valueOf(0);
+        row[iOrd]   = java.lang.Long.valueOf(i + 1);
+        putRow(row);
+    }
+}
+trans_Status = SKIP_TRANSFORMATION;
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>BatchId</name>
+        <rename>BatchId</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>FileId</name>
+        <rename>FileId</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>SourceCode</name>
+        <rename>SourceCode</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>LocationCode</name>
+        <rename>LocationCode</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ObservationUtc</name>
+        <rename>ObservationUtc</rename>
+        <type>Date</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>DateKey</name>
+        <rename>DateKey</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>HourKey</name>
+        <rename>HourKey</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Temperature_C</name>
+        <rename>Temperature_C</rename>
+        <type>Number</type>
+        <length>6</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Dewpoint_C</name>
+        <rename>Dewpoint_C</rename>
+        <type>Number</type>
+        <length>6</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Humidity_Pct</name>
+        <rename>Humidity_Pct</rename>
+        <type>Number</type>
+        <length>6</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Precip_mm</name>
+        <rename>Precip_mm</rename>
+        <type>Number</type>
+        <length>8</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>WindSpeed_ms</name>
+        <rename>WindSpeed_ms</rename>
+        <type>Number</type>
+        <length>6</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Channel</name>
+        <rename>Channel</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ReportType</name>
+        <rename>ReportType</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Completeness</name>
+        <rename>Completeness</rename>
+        <type>String</type>
+        <length>30</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>IsCor</name>
+        <rename>IsCor</rename>
+        <type>Integer</type>
+        <length>1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>MinutePart</name>
+        <rename>MinutePart</rename>
+        <type>Integer</type>
+        <length>2</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>RowOrder</name>
+        <rename>RowOrder</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>280</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Write StgWeatherHourly (OM)</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection>
+    <schema>etl</schema>
+    <table>StgWeatherHourly</table>
+    <commit>1000</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>BatchId</column_name><stream_name>BatchId</stream_name></field>
+      <field><column_name>FileId</column_name><stream_name>FileId</stream_name></field>
+      <field><column_name>SourceCode</column_name><stream_name>SourceCode</stream_name></field>
+      <field><column_name>LocationCode</column_name><stream_name>LocationCode</stream_name></field>
+      <field><column_name>ObservationUtc</column_name><stream_name>ObservationUtc</stream_name></field>
+      <field><column_name>DateKey</column_name><stream_name>DateKey</stream_name></field>
+      <field><column_name>HourKey</column_name><stream_name>HourKey</stream_name></field>
+      <field><column_name>Temperature_C</column_name><stream_name>Temperature_C</stream_name></field>
+      <field><column_name>Dewpoint_C</column_name><stream_name>Dewpoint_C</stream_name></field>
+      <field><column_name>Humidity_Pct</column_name><stream_name>Humidity_Pct</stream_name></field>
+      <field><column_name>Precip_mm</column_name><stream_name>Precip_mm</stream_name></field>
+      <field><column_name>WindSpeed_ms</column_name><stream_name>WindSpeed_ms</stream_name></field>
+      <field><column_name>Channel</column_name><stream_name>Channel</stream_name></field>
+      <field><column_name>ReportType</column_name><stream_name>ReportType</stream_name></field>
+      <field><column_name>Completeness</column_name><stream_name>Completeness</stream_name></field>
+      <field><column_name>IsCor</column_name><stream_name>IsCor</stream_name></field>
+      <field><column_name>MinutePart</column_name><stream_name>MinutePart</stream_name></field>
+      <field><column_name>RowOrder</column_name><stream_name>RowOrder</stream_name></field>
+    </fields>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>520</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+  <attributes/>
+</transformation>

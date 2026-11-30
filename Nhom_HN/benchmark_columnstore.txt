@@ -1,0 +1,166 @@
+﻿=== 1. WITHOUT COLUMNSTORE (FORCE ROWSTORE / IGNORE_NONCLUSTERED_COLUMNSTORE_INDEX) ===
+YearNumber LocationCode         SourceCode           NhietDoTB                                TongLuongMua_TheoNguon                  
+---------- -------------------- -------------------- ---------------------------------------- ----------------------------------------
+      2024 HN-02                OM                                                  24.542213                                  2411.20
+      2021 HN-03                OM                                                  24.003975                                  1872.10
+      2022 HN-01                METAR                                               24.264101                                     NULL
+      2024 HN-04                NP                                                  24.355861                                  2285.96
+      2025 HN-04                OM                                                  23.798778                                  2178.00
+      2026 HN-01                METAR                                               26.182727                                     NULL
+      2024 HN-03                OM                                                  24.368829                                  2389.50
+      2026 HN-03                METAR                                               26.182727                                     NULL
+      2023 HN-02                METAR                                               25.121954                                     NULL
+      2023 HN-01                NP                                                  23.898918                                  1529.02
+      2022 HN-03                METAR                                               24.264101                                     NULL
+      2022 HN-04                OM                                                  23.465627                                  2321.10
+      2021 HN-04                NP                                                  23.734451                                  1801.83
+      2021 HN-02                OM                                                  24.134696                                  1985.90
+      2025 HN-01                METAR                                               24.445806                                     NULL
+      2026 HN-04                OM                                                  25.597347                                  2008.20
+      2025 HN-03                METAR                                               24.445806                                     NULL
+      2023 HN-02                NP                                                  24.195756                                  1575.68
+      2025 HN-02                OM                                                  23.811689                                  2323.20
+      2024 HN-02                NP                                                  24.355861                                  2285.96
+      2021 HN-01                METAR                                               24.768676                                     NULL
+      2025 HN-03                OM                                                  23.888470                                  2208.60
+      2023 HN-03                NP                                                  23.677594                                  1525.14
+      2024 HN-03                NP                                                  23.863219                                  2112.01
+      2025 HN-04                NP                                                  23.519712                                  2144.83
+      2026 HN-02                METAR                                               26.182727                                     NULL
+      2026 HN-04                METAR                                               26.182727                                     NULL
+      2021 HN-04                OM                                                  24.190905                                  1892.50
+      2024 HN-01                OM                                                  24.621630                                  2660.50
+      2022 HN-02                METAR                                               24.264101                                     NULL
+      2023 HN-01                OM                                                  24.568470                                  1687.80
+      2022 HN-01                NP                                                  22.946825                                  2076.31
+      2024 HN-04                METAR                                               25.162279                                     NULL
+      2026 HN-01                NP                                                  24.845944                                  1547.72
+      2023 HN-04                METAR                                               25.121954                                     NULL
+      2022 HN-03                NP                                                  22.718328                                  1999.01
+      2022 HN-02                NP                                                  23.267803                                  2099.32
+      2022 HN-04                METAR                                               24.264101                                     NULL
+      2023 HN-03                OM                                                  24.360890                                  1797.70
+      2023 HN-02                OM                                                  24.525319                                  1833.50
+      2023 HN-04                NP                                                  24.195756                                  1575.68
+      2025 HN-03                NP                                                  23.008099                                  2386.54
+      2025 HN-02                NP                                                  23.519712                                  2144.83
+      2025 HN-01                OM                                                  23.916997                                  2395.70
+      2024 HN-01                NP                                                  24.134709                                  2030.16
+      2024 HN-02                METAR                                               25.162279                                     NULL
+      2021 HN-02                METAR                                               24.768676                                     NULL
+      2021 HN-01                NP                                                  23.397170                                  1830.66
+      2021 HN-03                METAR                                               24.768676                                     NULL
+      2022 HN-01                OM                                                  23.495856                                  2349.70
+      2026 HN-01                OM                                                  25.633532                                  2103.20
+      2026 HN-03                NP                                                  24.597309                                  1585.51
+      2026 HN-02                NP                                                  25.021459                                  1809.77
+      2023 HN-01                METAR                                               25.121954                                     NULL
+      2024 HN-01                METAR                                               25.162279                                     NULL
+      2021 HN-02                NP                                                  23.734451                                  1801.83
+      2022 HN-03                OM                                                  23.464703                                  2414.50
+      2022 HN-02                OM                                                  23.378869                                  2292.80
+      2021 HN-03                NP                                                  23.204076                                  1678.56
+      2021 HN-04                METAR                                               24.768676                                     NULL
+      2024 HN-04                OM                                                  24.583025                                  2469.20
+      2025 HN-01                NP                                                  23.207703                                  2221.67
+      2023 HN-04                OM                                                  24.490821                                  1805.20
+      2022 HN-04                NP                                                  23.267803                                  2099.32
+      2024 HN-03                METAR                                               25.162279                                     NULL
+      2021 HN-01                OM                                                  24.189774                                  1881.40
+      2023 HN-03                METAR                                               25.121954                                     NULL
+      2026 HN-03                OM                                                  25.662127                                  2056.90
+      2025 HN-02                METAR                                               24.445806                                     NULL
+      2026 HN-02                OM                                                  25.574336                                  2163.40
+      2025 HN-04                METAR                                               24.445806                                     NULL
+      2026 HN-04                NP                                                  25.021459                                  1809.77
+Table 'DimSource'. Scan count 0, logical reads 144, physical reads 1, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 254, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Workfile'. Scan count 4, logical reads 856, physical reads 99, page server reads 0, read-ahead reads 757, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'FactWeatherHourly'. Scan count 1, logical reads 7333, physical reads 3, page server reads 0, read-ahead reads 7329, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'DimLocation'. Scan count 1, logical reads 2, physical reads 1, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'DimDate'. Scan count 1, logical reads 29, physical reads 1, page server reads 0, read-ahead reads 42, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 1031 ms,  elapsed time = 1430 ms.
+=== 2. WITH COLUMNSTORE (NCCI_FactWeatherHourly) ===
+YearNumber LocationCode         SourceCode           NhietDoTB                                TongLuongMua_TheoNguon                  
+---------- -------------------- -------------------- ---------------------------------------- ----------------------------------------
+      2024 HN-04                NP                                                  24.355861                                  2285.96
+      2022 HN-04                METAR                                               24.264101                                     NULL
+      2021 HN-02                METAR                                               24.768676                                     NULL
+      2025 HN-02                OM                                                  23.811689                                  2323.20
+      2023 HN-03                NP                                                  23.677594                                  1525.14
+      2025 HN-04                NP                                                  23.519712                                  2144.83
+      2026 HN-03                METAR                                               26.182727                                     NULL
+      2023 HN-03                METAR                                               25.121954                                     NULL
+      2026 HN-03                NP                                                  24.597309                                  1585.51
+      2026 HN-02                NP                                                  25.021459                                  1809.77
+      2025 HN-01                METAR                                               24.445806                                     NULL
+      2026 HN-02                METAR                                               26.182727                                     NULL
+      2021 HN-01                OM                                                  24.189774                                  1881.40
+      2026 HN-04                NP                                                  25.021459                                  1809.77
+      2024 HN-04                METAR                                               25.162279                                     NULL
+      2022 HN-01                OM                                                  23.495856                                  2349.70
+      2024 HN-02                METAR                                               25.162279                                     NULL
+      2022 HN-02                OM                                                  23.378869                                  2292.80
+      2025 HN-03                OM                                                  23.888470                                  2208.60
+      2026 HN-03                OM                                                  25.662127                                  2056.90
+      2023 HN-03                OM                                                  24.360890                                  1797.70
+      2023 HN-02                METAR                                               25.121954                                     NULL
+      2021 HN-01                METAR                                               24.768676                                     NULL
+      2024 HN-01                NP                                                  24.134709                                  2030.16
+      2024 HN-02                OM                                                  24.542213                                  2411.20
+      2026 HN-02                OM                                                  25.574336                                  2163.40
+      2021 HN-01                NP                                                  23.397170                                  1830.66
+      2026 HN-04                OM                                                  25.597347                                  2008.20
+      2022 HN-02                METAR                                               24.264101                                     NULL
+      2025 HN-01                OM                                                  23.916997                                  2395.70
+      2024 HN-01                OM                                                  24.621630                                  2660.50
+      2023 HN-04                METAR                                               25.121954                                     NULL
+      2022 HN-01                NP                                                  22.946825                                  2076.31
+      2023 HN-02                OM                                                  24.525319                                  1833.50
+      2023 HN-01                NP                                                  23.898918                                  1529.02
+      2023 HN-01                METAR                                               25.121954                                     NULL
+      2024 HN-03                NP                                                  23.863219                                  2112.01
+      2026 HN-04                METAR                                               26.182727                                     NULL
+      2025 HN-03                METAR                                               24.445806                                     NULL
+      2026 HN-01                OM                                                  25.633532                                  2103.20
+      2021 HN-03                NP                                                  23.204076                                  1678.56
+      2021 HN-04                OM                                                  24.190905                                  1892.50
+      2024 HN-02                NP                                                  24.355861                                  2285.96
+      2022 HN-04                NP                                                  23.267803                                  2099.32
+      2025 HN-04                METAR                                               24.445806                                     NULL
+      2022 HN-03                NP                                                  22.718328                                  1999.01
+      2025 HN-02                METAR                                               24.445806                                     NULL
+      2021 HN-02                OM                                                  24.134696                                  1985.90
+      2022 HN-03                METAR                                               24.264101                                     NULL
+      2024 HN-01                METAR                                               25.162279                                     NULL
+      2025 HN-01                NP                                                  23.207703                                  2221.67
+      2023 HN-04                OM                                                  24.490821                                  1805.20
+      2025 HN-02                NP                                                  23.519712                                  2144.83
+      2024 HN-04                OM                                                  24.583025                                  2469.20
+      2023 HN-01                OM                                                  24.568470                                  1687.80
+      2025 HN-04                OM                                                  23.798778                                  2178.00
+      2023 HN-02                NP                                                  24.195756                                  1575.68
+      2024 HN-03                OM                                                  24.368829                                  2389.50
+      2026 HN-01                NP                                                  24.845944                                  1547.72
+      2021 HN-03                OM                                                  24.003975                                  1872.10
+      2021 HN-04                NP                                                  23.734451                                  1801.83
+      2024 HN-03                METAR                                               25.162279                                     NULL
+      2022 HN-04                OM                                                  23.465627                                  2321.10
+      2021 HN-02                NP                                                  23.734451                                  1801.83
+      2022 HN-03                OM                                                  23.464703                                  2414.50
+      2022 HN-02                NP                                                  23.267803                                  2099.32
+      2021 HN-04                METAR                                               24.768676                                     NULL
+      2025 HN-03                NP                                                  23.008099                                  2386.54
+      2023 HN-04                NP                                                  24.195756                                  1575.68
+      2021 HN-03                METAR                                               24.768676                                     NULL
+      2022 HN-01                METAR                                               24.264101                                     NULL
+      2026 HN-01                METAR                                               26.182727                                     NULL
+Table 'FactWeatherHourly'. Scan count 3, logical reads 4946, physical reads 0, page server reads 0, read-ahead reads 4946, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'DimSource'. Scan count 0, logical reads 144, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'DimLocation'. Scan count 1, logical reads 2, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'DimDate'. Scan count 1, logical reads 44, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+
+ SQL Server Execution Times:
+   CPU time = 359 ms,  elapsed time = 364 ms.

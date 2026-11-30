@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<response version="2.0"><request_index>99990001</request_index><data_source name="metar"/><data num_results="2">
+  <METAR>
+    <raw_text>METAR VVNB 260800Z 30005KT 9999 FEW033 23/15 Q1017 NOSIG</raw_text>
+    <station_id>VVNB</station_id>
+    <observation_time>2026-11-26T08:00:00.000Z</observation_time>
+    <temp_c>23</temp_c>
+    <dewpoint_c>15</dewpoint_c>
+    <wind_speed_kt>5</wind_speed_kt>
+  </METAR>
+  <METAR>
+    <raw_text>METAR VVNB 260800Z COR 30006KT 9999 FEW033 24/15 Q1017 NOSIG</raw_text>
+    <station_id>VVNB</station_id>
+    <observation_time>2026-11-26T08:00:00.000Z</observation_time>
+    <temp_c>24</temp_c>
+    <dewpoint_c>15</dewpoint_c>
+    <wind_speed_kt>6</wind_speed_kt>
+  </METAR>
+</data></response>

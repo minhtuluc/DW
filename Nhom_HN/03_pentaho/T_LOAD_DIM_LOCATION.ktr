@@ -1,0 +1,620 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>T_LOAD_DIM_LOCATION</name>
+    <description/>
+    <extended_description/>
+    <trans_version/>
+    <trans_type>Normal</trans_type>
+    <trans_status>0</trans_status>
+    <directory>/</directory>
+    <parameters>
+      <parameter><name>BATCH_ID</name><default_value>0</default_value><description/></parameter>
+    </parameters>
+    <log>
+      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
+      <perf-log-table><connection/><schema/><table/><interval/><timeout_days/></perf-log-table>
+      <channel-log-table><connection/><schema/><table/><timeout_days/></channel-log-table>
+      <step-log-table><connection/><schema/><table/><timeout_days/></step-log-table>
+      <metrics-log-table><connection/><schema/><table/><timeout_days/></metrics-log-table>
+    </log>
+    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <size_rowset>10000</size_rowset>
+    <sleep_time_empty>50</sleep_time_empty>
+    <sleep_time_full>50</sleep_time_full>
+    <unique_connections>N</unique_connections>
+    <feedback_shown>Y</feedback_shown>
+    <feedback_size>50000</feedback_size>
+    <using_thread_priorities>Y</using_thread_priorities>
+    <shared_objects_file/>
+    <capture_step_performance>N</capture_step_performance>
+    <step_performance_capturing_delay>1000</step_performance_capturing_delay>
+    <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
+    <dependencies/>
+    <partitionschemas/>
+    <slaveservers/>
+    <clusterschemas/>
+    <created_user>-</created_user>
+    <created_date>2026/11/26 17:00:00.000</created_date>
+    <modified_user>-</modified_user>
+    <modified_date>2026/11/26 17:00:00.000</modified_date>
+    <key_for_session_key/>
+    <is_key_private>N</is_key_private>
+  </info>
+  <notepads/>
+  <connection>
+    <name>PJICO_DWH</name>
+    <server/>
+    <type>GENERIC</type>
+    <access>Native</access>
+    <database/>
+    <port>-1</port>
+    <username/>
+    <password>Encrypted </password>
+    <servername/>
+    <data_tablespace/>
+    <index_tablespace/>
+    <attributes>
+      <attribute><code>CUSTOM_DRIVER_CLASS</code><attribute>com.microsoft.sqlserver.jdbc.SQLServerDriver</attribute></attribute>
+      <attribute><code>CUSTOM_URL</code><attribute>jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_LOWERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>FORCE_IDENTIFIERS_TO_UPPERCASE</code><attribute>N</attribute></attribute>
+      <attribute><code>IS_CLUSTERED</code><attribute>N</attribute></attribute>
+      <attribute><code>PORT_NUMBER</code><attribute>-1</attribute></attribute>
+      <attribute><code>PRESERVE_RESERVED_WORD_CASE</code><attribute>N</attribute></attribute>
+      <attribute><code>QUOTE_ALL_FIELDS</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_BOOLEAN_DATA_TYPE</code><attribute>N</attribute></attribute>
+      <attribute><code>SUPPORTS_TIMESTAMP_DATA_TYPE</code><attribute>N</attribute></attribute>
+      <attribute><code>USE_POOLING</code><attribute>N</attribute></attribute>
+    </attributes>
+  </connection>
+  <order>
+    <hop><from>Trigger</from><to>Enrich Provinces &amp; Haversine</to><enabled>Y</enabled></hop>
+    <hop><from>Enrich Provinces &amp; Haversine</from><to>Write etl.StgLocation</to><enabled>Y</enabled></hop>
+  </order>
+  <step>
+    <name>Trigger</name>
+    <type>DataGrid</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <fields>
+      <field><name>trigger_id</name><type>Integer</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+    </fields>
+    <data>
+      <line><item>1</item></line>
+    </data>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>80</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Enrich Provinces &amp; Haversine</name>
+    <type>ScriptValueMod</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <compatible>N</compatible>
+    <optimizationLevel>9</optimizationLevel>
+    <jsScripts>
+      <jsScript>
+        <jsScript_type>0</jsScript_type>
+        <jsScript_name>Script 1</jsScript_name>
+        <jsScript_script>
+var DWH_JDBC_URL = &quot;jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;&quot;;
+function endsWithStr(s, suf) { var a = String(s); var b = String(suf); return a.length &gt;= b.length &amp;&amp; a.substring(a.length - b.length) === b; }
+function openDwhConn() {
+    java.lang.Class.forName(&quot;com.microsoft.sqlserver.jdbc.SQLServerDriver&quot;);
+    return java.sql.DriverManager.getConnection(DWH_JDBC_URL);
+}
+function sha1File(path) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function sha1String(s) {
+    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var bytes = new java.lang.String(s).getBytes(&quot;UTF-8&quot;);
+    var dig = md.digest(bytes);
+    var sb = new java.lang.StringBuilder();
+    for (var i = 0; i &lt; dig.length; i++) {
+        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+    }
+    return String(sb.toString());
+}
+function moveFileSafe(srcPath, destDir, destName) {
+    var dir = java.nio.file.Paths.get(destDir);
+    java.nio.file.Files.createDirectories(dir);
+    var tgt = dir.resolve(destName);
+    java.nio.file.Files.move(java.nio.file.Paths.get(srcPath), tgt, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    return String(tgt.toString());
+}
+function readUtf8(path) {
+    return String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), &quot;UTF-8&quot;));
+}
+function readLocations() {
+    var lines = readUtf8(&quot;C:\\staging\\_config\\locations.csv&quot;).split(/\r?\n/);
+    var res = [];
+    for (var i = 1; i &lt; lines.length; i++) {
+        var ln = lines[i].trim();
+        if (!ln) continue;
+        var p = ln.split(&quot;,&quot;);
+        res.push({ code: p[0].trim(), name: p[1].trim(), lat: p[2].trim(), lon: p[3].trim(), icao: p[4].trim(), provRaw: p[5].trim() });
+    }
+    return res;
+}
+function utcMillisToVnDateHour(utcMs) {
+    var vnMs = utcMs + 7 * 3600 * 1000;
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(vnMs);
+    var y = cal.get(java.util.Calendar.YEAR);
+    var m = cal.get(java.util.Calendar.MONTH) + 1;
+    var d = cal.get(java.util.Calendar.DAY_OF_MONTH);
+    var h = cal.get(java.util.Calendar.HOUR_OF_DAY);
+    var dk = y * 10000 + m * 100 + d;
+    return { dateKey: dk, hourKey: h };
+}
+function parseIsoUtcMillis(isoStr) {
+    // Handles 2026-11-05T00:00 or 2026-11-07T04:00:00.000Z or 2021-01-01 00:00
+    var s = String(isoStr).trim().replace(&quot; &quot;, &quot;T&quot;);
+    if (s.length == 16) s += &quot;:00&quot;;
+    if (s.indexOf(&quot;Z&quot;) &lt; 0) s += &quot;Z&quot;;
+    return java.time.Instant.parse(s).toEpochMilli();
+}
+function fmtUtcDateCompact(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcDateIso(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d-%02d-%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
+}
+function fmtUtcStamp(ms) {
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    cal.setTimeInMillis(ms);
+    return java.lang.String.format(&quot;%04d%02d%02dT%02d%02d&quot;,
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.HOUR_OF_DAY)),
+        java.lang.Integer.valueOf(cal.get(java.util.Calendar.MINUTE)));
+}
+function toUtcTimestamp(utcMs) {
+    var ldt = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(utcMs), java.time.ZoneOffset.UTC);
+    return java.sql.Timestamp.valueOf(ldt);
+}
+
+var batchId = parseInt(String(getVariable(&quot;BATCH_ID&quot;, &quot;0&quot;)), 10);
+
+function stripAccents(str) {
+    var s = new java.lang.String(str).toLowerCase();
+    s = s.replaceAll(&quot;[đ]&quot;, &quot;d&quot;);
+    var norm = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD);
+    return String(norm.replaceAll(&quot;\\p{InCombiningDiacriticalMarks}+&quot;, &quot;&quot;));
+}
+
+function cleanProvinceRaw(raw, abbrevMap) {
+    var s = stripAccents(raw).trim();
+    s = s.replace(/^(tinh|t\.|thanh pho|tp\.|tp)\s+/i, &quot;&quot;).trim();
+    if (abbrevMap[s]) return abbrevMap[s];
+    s = s.replace(/[\s\-]+/g, &quot;_&quot;).replace(/[^a-z0-9_]/g, &quot;&quot;);
+    if (abbrevMap[s]) return abbrevMap[s];
+    return s;
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+    var R = 6371.0;
+    var r = Math.PI / 180.0;
+    var dp = (lat2 - lat1) * r;
+    var dl = (lon2 - lon1) * r;
+    var a = Math.sin(dp / 2) * Math.sin(dp / 2)
+          + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2.0 * R * Math.asin(Math.sqrt(a));
+}
+
+function findLatestFile(prefix) {
+    var dirs = [&quot;C:\\staging\\danhmuc\\inbox&quot;];
+    var procRoot = java.nio.file.Paths.get(&quot;C:\\staging\\danhmuc\\processed&quot;);
+    if (java.nio.file.Files.exists(procRoot)) {
+        var subStream = java.nio.file.Files.list(procRoot);
+        var subArr = subStream.toArray();
+        subStream.close();
+        subArr.sort();
+        for (var k = subArr.length - 1; k &gt;= 0; k--) {
+            dirs.push(String(subArr[k].toString()));
+        }
+    }
+    var best = null;
+    for (var d = 0; d &lt; dirs.length; d++) {
+        var dp = java.nio.file.Paths.get(dirs[d]);
+        if (!java.nio.file.Files.exists(dp)) continue;
+        var st = java.nio.file.Files.list(dp);
+        var arr = st.toArray();
+        st.close();
+        for (var i = 0; i &lt; arr.length; i++) {
+            var fn = String(arr[i].getFileName().toString());
+            if (fn.indexOf(prefix) === 0 &amp;&amp; endsWithStr(fn, &quot;.json&quot;)) {
+                if (!best || fn &gt; String(best.getFileName().toString())) best = arr[i];
+            }
+        }
+        if (best) return String(best.toString());
+    }
+    return null;
+}
+
+function httpGetText(u) {
+    var url = new java.net.URL(u);
+    var c = url.openConnection();
+    c.setConnectTimeout(15000);
+    c.setReadTimeout(15000);
+    var br = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), &quot;UTF-8&quot;));
+    var sb = new java.lang.StringBuilder();
+    var ln;
+    while ((ln = br.readLine()) != null) sb.append(ln);
+    br.close();
+    return String(sb.toString());
+}
+
+var v1Path = findLatestFile(&quot;dm_v1_&quot;);
+var v2Path = findLatestFile(&quot;dm_v2_&quot;);
+
+if (v1Path &amp;&amp; v2Path) {
+    var v1List = JSON.parse(readUtf8(v1Path));
+    var v2List = JSON.parse(readUtf8(v2Path));
+
+    // Validate v1 = 63, v2 = 34
+    if (v1List.length !== 63 || v2List.length !== 34) {
+        throw &quot;Catalog count validation failed: v1=&quot; + v1List.length + &quot;, v2=&quot; + v2List.length;
+    }
+
+    var v1ByCodename = {};
+    for (var i = 0; i &lt; v1List.length; i++) {
+        var p = v1List[i];
+        var cn = String(p.codename).replace(/^(tinh_|thanh_pho_)/, &quot;&quot;);
+        v1ByCodename[cn] = p;
+    }
+    var v2ByCode = {};
+    for (var i = 0; i &lt; v2List.length; i++) {
+        v2ByCode[Number(v2List[i].code)] = v2List[i];
+    }
+
+    // Load stations, abbrev, regions
+    var stations = {};
+    var stLines = readUtf8(&quot;C:\\staging\\_config\\stations.csv&quot;).split(/\r?\n/);
+    for (var i = 1; i &lt; stLines.length; i++) {
+        var ln = stLines[i].trim();
+        if (!ln) continue;
+        var sp = ln.split(&quot;,&quot;);
+        stations[sp[0].trim()] = { lat: parseFloat(sp[2]), lon: parseFloat(sp[3]) };
+    }
+
+    var abbrevMap = {};
+    var abLines = readUtf8(&quot;C:\\staging\\_config\\province_abbrev.csv&quot;).split(/\r?\n/);
+    for (var i = 1; i &lt; abLines.length; i++) {
+        var ln = abLines[i].trim();
+        if (!ln) continue;
+        var sp = ln.split(&quot;,&quot;);
+        abbrevMap[sp[0].trim().toLowerCase()] = sp[1].trim().toLowerCase();
+    }
+
+    var regionMap = {};
+    var rgLines = readUtf8(&quot;C:\\staging\\_config\\province_region.csv&quot;).split(/\r?\n/);
+    for (var i = 1; i &lt; rgLines.length; i++) {
+        var ln = rgLines[i].trim();
+        if (!ln) continue;
+        var sp = ln.split(&quot;,&quot;);
+        regionMap[sp[0].trim().toLowerCase()] = sp[1].trim();
+    }
+
+    var locs = readLocations();
+    var outMeta = getOutputRowMeta();
+
+    function emitStgLoc(l, dist, isRep, catVer, pCode, pName, divType, regName, pPrevCode, pPrevName, effDate, expDate, isCurr) {
+        var row = createRowCopy(outMeta.size());
+        row[outMeta.indexOfValue(&quot;BatchId&quot;)]                 = java.lang.Long.valueOf(batchId);
+        row[outMeta.indexOfValue(&quot;LocationCode&quot;)]            = String(l.code);
+        row[outMeta.indexOfValue(&quot;LocationName&quot;)]            = String(l.name);
+        row[outMeta.indexOfValue(&quot;Lat&quot;)]                     = java.lang.Double.valueOf(parseFloat(l.lat));
+        row[outMeta.indexOfValue(&quot;Long&quot;)]                    = java.lang.Double.valueOf(parseFloat(l.lon));
+        row[outMeta.indexOfValue(&quot;StationIcao&quot;)]             = String(l.icao);
+        row[outMeta.indexOfValue(&quot;StationDistance_km&quot;)]      = java.lang.Double.valueOf(dist);
+        row[outMeta.indexOfValue(&quot;IsStationRepresentative&quot;)] = java.lang.Long.valueOf(isRep ? 1 : 0);
+        row[outMeta.indexOfValue(&quot;CatalogVersion&quot;)]          = String(catVer);
+        row[outMeta.indexOfValue(&quot;ProvinceCode&quot;)]            = java.lang.Long.valueOf(pCode);
+        row[outMeta.indexOfValue(&quot;ProvinceName&quot;)]            = String(pName);
+        row[outMeta.indexOfValue(&quot;DivisionType&quot;)]            = String(divType);
+        row[outMeta.indexOfValue(&quot;RegionName&quot;)]              = String(regName);
+        row[outMeta.indexOfValue(&quot;ProvinceRegion&quot;)]          = String(pName + &quot; – &quot; + regName);
+        row[outMeta.indexOfValue(&quot;ProvinceCodePrev&quot;)]        = pPrevCode != null ? java.lang.Long.valueOf(pPrevCode) : null;
+        row[outMeta.indexOfValue(&quot;ProvinceNamePrev&quot;)]        = pPrevName != null ? String(pPrevName) : null;
+        row[outMeta.indexOfValue(&quot;EffectiveDate&quot;)]           = java.sql.Date.valueOf(effDate);
+        row[outMeta.indexOfValue(&quot;ExpiryDate&quot;)]              = java.sql.Date.valueOf(expDate);
+        row[outMeta.indexOfValue(&quot;IsCurrent&quot;)]               = java.lang.Long.valueOf(isCurr ? 1 : 0);
+        putRow(row);
+    }
+
+    for (var i = 0; i &lt; locs.length; i++) {
+        var l = locs[i];
+        var st = stations[l.icao];
+        var dist = st ? Math.round(haversineKm(parseFloat(l.lat), parseFloat(l.lon), st.lat, st.lon) * 100) / 100 : 0.0;
+        var isRep = (dist &lt;= 50.0);
+
+        var cn = cleanProvinceRaw(l.provRaw, abbrevMap);
+        var p1 = v1ByCodename[cn];
+        if (!p1) {
+            emitStgLoc(l, dist, isRep, &quot;v1&quot;, -1, &quot;Chưa xác định&quot;, &quot;Không xác định&quot;, &quot;Không xác định&quot;, -1, &quot;Chưa xác định&quot;, &quot;2020-01-01&quot;, &quot;2025-07-01&quot;, false);
+            emitStgLoc(l, dist, isRep, &quot;v2&quot;, -1, &quot;Chưa xác định&quot;, &quot;Không xác định&quot;, &quot;Không xác định&quot;, -1, &quot;Chưa xác định&quot;, &quot;2025-07-01&quot;, &quot;2100-01-01&quot;, true);
+            continue;
+        }
+
+        // Load depth=3 and 5 sample wards from-legacy strictly from staged files
+        var p1d3Path = findLatestFile(&quot;dm_v1p&quot; + p1.code + &quot;_&quot;);
+        if (!p1d3Path) throw &quot;Missing staged depth=3 file for v1 province &quot; + p1.code;
+        var p1d3 = JSON.parse(readUtf8(p1d3Path));
+        var sampleWards = [];
+        for (var di = 0; di &lt; p1d3.districts.length &amp;&amp; sampleWards.length &lt; 5; di++) {
+            var ws = p1d3.districts[di].wards || [];
+            for (var wi = 0; wi &lt; ws.length &amp;&amp; sampleWards.length &lt; 5; wi++) {
+                sampleWards.push(ws[wi].code);
+            }
+        }
+        var mappedCodes = {};
+        for (var sw = 0; sw &lt; sampleWards.length; sw++) {
+            var legPath = findLatestFile(&quot;dm_legacy_&quot; + p1.code + &quot;_&quot; + sampleWards[sw] + &quot;_&quot;);
+            if (!legPath) throw &quot;Missing staged from-legacy file for ward &quot; + sampleWards[sw];
+            var flRes = JSON.parse(readUtf8(legPath));
+            for (var fi = 0; fi &lt; flRes.length; fi++) {
+                mappedCodes[Number(flRes[fi].ward.province_code)] = true;
+            }
+        }
+        var uniqNew = [];
+        for (var k in mappedCodes) uniqNew.push(Number(k));
+        if (uniqNew.length !== 1) {
+            throw &quot;Province &quot; + p1.code + &quot; (&quot; + p1.name + &quot;) mapped to ambiguous v2 codes: &quot; + uniqNew.join(&quot;,&quot;);
+        }
+        var p2 = v2ByCode[uniqNew[0]];
+        if (!p2) throw &quot;v2 code not found: &quot; + uniqNew[0];
+
+        var reg1 = regionMap[cn] || &quot;Bắc&quot;;
+        var cn2  = String(p2.codename).replace(/^(tinh_|thanh_pho_)/, &quot;&quot;);
+        var reg2 = regionMap[cn2] || reg1;
+
+        emitStgLoc(l, dist, isRep, &quot;v1&quot;, Number(p1.code), String(p1.name), String(p1.division_type), reg1, Number(p1.code), String(p1.name), &quot;2020-01-01&quot;, &quot;2025-07-01&quot;, false);
+        emitStgLoc(l, dist, isRep, &quot;v2&quot;, Number(p2.code), String(p2.name), String(p2.division_type), reg2, Number(p1.code), String(p1.name), &quot;2025-07-01&quot;, &quot;2100-01-01&quot;, true);
+    }
+}
+
+trans_Status = SKIP_TRANSFORMATION;
+</jsScript_script>
+      </jsScript>
+    </jsScripts>
+    <fields>
+      <field>
+        <name>BatchId</name>
+        <rename>BatchId</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>LocationCode</name>
+        <rename>LocationCode</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>LocationName</name>
+        <rename>LocationName</rename>
+        <type>String</type>
+        <length>100</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Lat</name>
+        <rename>Lat</rename>
+        <type>Number</type>
+        <length>9</length>
+        <precision>6</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>Long</name>
+        <rename>Long</rename>
+        <type>Number</type>
+        <length>9</length>
+        <precision>6</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>StationIcao</name>
+        <rename>StationIcao</rename>
+        <type>String</type>
+        <length>4</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>StationDistance_km</name>
+        <rename>StationDistance_km</rename>
+        <type>Number</type>
+        <length>8</length>
+        <precision>2</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>IsStationRepresentative</name>
+        <rename>IsStationRepresentative</rename>
+        <type>Integer</type>
+        <length>1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>CatalogVersion</name>
+        <rename>CatalogVersion</rename>
+        <type>String</type>
+        <length>10</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ProvinceCode</name>
+        <rename>ProvinceCode</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ProvinceName</name>
+        <rename>ProvinceName</rename>
+        <type>String</type>
+        <length>100</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>DivisionType</name>
+        <rename>DivisionType</rename>
+        <type>String</type>
+        <length>50</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>RegionName</name>
+        <rename>RegionName</rename>
+        <type>String</type>
+        <length>20</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ProvinceRegion</name>
+        <rename>ProvinceRegion</rename>
+        <type>String</type>
+        <length>130</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ProvinceCodePrev</name>
+        <rename>ProvinceCodePrev</rename>
+        <type>Integer</type>
+        <length>-1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ProvinceNamePrev</name>
+        <rename>ProvinceNamePrev</rename>
+        <type>String</type>
+        <length>100</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>EffectiveDate</name>
+        <rename>EffectiveDate</rename>
+        <type>Date</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>ExpiryDate</name>
+        <rename>ExpiryDate</rename>
+        <type>Date</type>
+        <length>-1</length>
+        <precision>-1</precision>
+        <replace>N</replace>
+      </field>
+      <field>
+        <name>IsCurrent</name>
+        <rename>IsCurrent</rename>
+        <type>Integer</type>
+        <length>1</length>
+        <precision>0</precision>
+        <replace>N</replace>
+      </field>
+    </fields>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>260</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step>
+    <name>Write etl.StgLocation</name>
+    <type>TableOutput</type>
+    <description/>
+    <distribute>Y</distribute>
+    <custom_distribution/>
+    <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>PJICO_DWH</connection>
+    <schema>etl</schema>
+    <table>StgLocation</table>
+    <commit>1000</commit>
+    <truncate>N</truncate>
+    <ignore_errors>N</ignore_errors>
+    <use_batch>Y</use_batch>
+    <specify_fields>Y</specify_fields>
+    <partitioning_enabled>N</partitioning_enabled>
+    <partitioning_field/>
+    <partitioning_daily>N</partitioning_daily>
+    <partitioning_monthly>Y</partitioning_monthly>
+    <tablename_in_field>N</tablename_in_field>
+    <tablename_field/>
+    <tablename_in_table>Y</tablename_in_table>
+    <return_keys>N</return_keys>
+    <return_field/>
+    <fields>
+      <field><column_name>BatchId</column_name><stream_name>BatchId</stream_name></field>
+      <field><column_name>LocationCode</column_name><stream_name>LocationCode</stream_name></field>
+      <field><column_name>LocationName</column_name><stream_name>LocationName</stream_name></field>
+      <field><column_name>Lat</column_name><stream_name>Lat</stream_name></field>
+      <field><column_name>Long</column_name><stream_name>Long</stream_name></field>
+      <field><column_name>StationIcao</column_name><stream_name>StationIcao</stream_name></field>
+      <field><column_name>StationDistance_km</column_name><stream_name>StationDistance_km</stream_name></field>
+      <field><column_name>IsStationRepresentative</column_name><stream_name>IsStationRepresentative</stream_name></field>
+      <field><column_name>CatalogVersion</column_name><stream_name>CatalogVersion</stream_name></field>
+      <field><column_name>ProvinceCode</column_name><stream_name>ProvinceCode</stream_name></field>
+      <field><column_name>ProvinceName</column_name><stream_name>ProvinceName</stream_name></field>
+      <field><column_name>DivisionType</column_name><stream_name>DivisionType</stream_name></field>
+      <field><column_name>RegionName</column_name><stream_name>RegionName</stream_name></field>
+      <field><column_name>ProvinceRegion</column_name><stream_name>ProvinceRegion</stream_name></field>
+      <field><column_name>ProvinceCodePrev</column_name><stream_name>ProvinceCodePrev</stream_name></field>
+      <field><column_name>ProvinceNamePrev</column_name><stream_name>ProvinceNamePrev</stream_name></field>
+      <field><column_name>EffectiveDate</column_name><stream_name>EffectiveDate</stream_name></field>
+      <field><column_name>ExpiryDate</column_name><stream_name>ExpiryDate</stream_name></field>
+      <field><column_name>IsCurrent</column_name><stream_name>IsCurrent</stream_name></field>
+    </fields>
+    <cluster_schema/>
+    <remotesteps><input/><output/></remotesteps>
+    <GUI><xloc>480</xloc><yloc>120</yloc><draw>Y</draw></GUI>
+  </step>
+  <step_error_handling/>
+  <slave-step-copy-partition-distribution/>
+  <slave_transformation>N</slave_transformation>
+  <attributes/>
+</transformation>

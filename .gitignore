@@ -1,0 +1,10 @@
+# OS & Office temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*.xlsx
+*.tmp
+
+# Local Pentaho properties (keep kettle.properties.sample)
+kettle.properties
+*.log
