@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $fso = New-Object -ComObject Scripting.FileSystemObject
-$pentahoDir = 'c:\Users\tumin\Downloads\Cuối kỳ Data Warehouse\Nhom_HN\03_pentaho'
+$pentahoDir = $PSScriptRoot
 $wrapperSp = $fso.GetFile((Join-Path $pentahoDir 'run_kitchen.bat')).ShortPath
 $awcSp     = $fso.GetFile((Join-Path $pentahoDir 'J_EXTRACT_AWC.kjb')).ShortPath
 $mainSp    = $fso.GetFile((Join-Path $pentahoDir 'J_MAIN.kjb')).ShortPath

@@ -40,9 +40,14 @@ BEGIN
         Status        NVARCHAR(20)  NOT NULL, -- NEW, LOADED, DUPLICATE, ERROR
         BatchId       BIGINT        NULL CONSTRAINT FK_etl_FileLog_Batch FOREIGN KEY REFERENCES etl.BatchLog(BatchId),
         RowsRead      INT           NOT NULL CONSTRAINT DF_etl_FileLog_Rows DEFAULT (0),
+        Channel       NVARCHAR(30)  NULL,     -- N'Định kỳ' | N'Lịch sử' (luu kenh ngay luc tai de tranh heuristic theo so ngay)
         CONSTRAINT UQ_etl_FileLog_Hash UNIQUE (SourceCode, FileHash)
     );
 END;
+GO
+
+IF COL_LENGTH(N'etl.FileLog', N'Channel') IS NULL
+    ALTER TABLE etl.FileLog ADD Channel NVARCHAR(30) NULL;
 GO
 
 -- 3. etl.Watermark (Lop 4: moc nuoc theo nguon + diem)
@@ -152,6 +157,23 @@ CREATE OR ALTER PROCEDURE etl.usp_StartBatch
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- Tu dong phuc hoi cac batch RUNNING bi treo do mat ket noi SQL Server giua chung (TC08)
+    UPDATE etl.BatchLog
+    SET Status       = N'FAILED',
+        EndedAt      = COALESCE(EndedAt, SYSUTCDATETIME()),
+        ErrorMessage = COALESCE(ErrorMessage, N'Interrupted before commit (SQL Server stopped / connection lost)')
+    WHERE Status = N'RUNNING';
+
+    DELETE FROM etl.StgWeatherHourly
+    WHERE BatchId IN (SELECT BatchId FROM etl.BatchLog WHERE Status = N'FAILED');
+
+    DELETE FROM etl.StgLocation
+    WHERE BatchId IN (SELECT BatchId FROM etl.BatchLog WHERE Status = N'FAILED');
+
+    DELETE FROM etl.StgContract
+    WHERE BatchId IN (SELECT BatchId FROM etl.BatchLog WHERE Status = N'FAILED');
+
     INSERT INTO etl.BatchLog (JobName, StartedAt, Status)
     VALUES (@JobName, SYSUTCDATETIME(), N'RUNNING');
     SELECT CAST(SCOPE_IDENTITY() AS BIGINT) AS BatchId;
@@ -289,6 +311,280 @@ BEGIN
 END;
 GO
 
+CREATE OR ALTER PROCEDURE etl.usp_RecalculatePayouts
+    @BatchId      BIGINT,
+    @LocationCode NVARCHAR(20) = NULL,
+    @FromYear     SMALLINT     = NULL,
+    @ToYear       SMALLINT     = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @NowUtc DATETIME2(0) = SYSUTCDATETIME();
+    DECLARE @TodayVn DATE = CAST(DATEADD(HOUR, 7, @NowUtc) AS DATE);
+    DECLARE @LoadDateKey INT = CONVERT(INT, CONVERT(CHAR(8), @TodayVn, 112));
+
+    SELECT DISTINCT
+        l.LocationCode,
+        dt.YearNumber
+    INTO #ScopeLocYears
+    FROM core.FactWeatherDaily f
+    INNER JOIN core.DimLocation l ON f.LocationKey = l.LocationKey
+    INNER JOIN core.DimDate dt    ON f.DateKey     = dt.DateKey
+    WHERE l.LocationKey <> -1
+      AND dt.DateKey    <> 19000101
+      AND (@LocationCode IS NULL OR l.LocationCode = @LocationCode)
+      AND (@FromYear     IS NULL OR dt.YearNumber >= @FromYear)
+      AND (@ToYear       IS NULL OR dt.YearNumber <= @ToYear);
+
+    IF NOT EXISTS (SELECT 1 FROM #ScopeLocYears)
+        RETURN;
+
+    -- 5a. Su kien MUA (> 100mm)
+    ;WITH DayRain AS (
+        SELECT
+            dt.DateKey,
+            dt.FullDate,
+            dt.YearNumber,
+            l.LocationCode,
+            MAX(l.LocationKey) AS LocationKey,
+            MAX(CASE WHEN s.SourceCode = N'OM' THEN f.Precip_mm END) AS RainOM,
+            MAX(CASE WHEN s.SourceCode = N'NP' THEN f.Precip_mm END) AS RainNP
+        FROM core.FactWeatherDaily f
+        INNER JOIN core.DimDate dt     ON f.DateKey     = dt.DateKey
+        INNER JOIN core.DimLocation l  ON f.LocationKey = l.LocationKey
+        INNER JOIN core.DimSource s    ON f.SourceKey   = s.SourceKey
+        INNER JOIN #ScopeLocYears a    ON l.LocationCode = a.LocationCode AND dt.YearNumber = a.YearNumber
+        WHERE s.SourceCode IN (N'OM', N'NP')
+        GROUP BY dt.DateKey, dt.FullDate, dt.YearNumber, l.LocationCode
+    ),
+    RainEvents AS (
+        SELECT
+            N'MUA' AS EventType,
+            DateKey AS EventStartDateKey,
+            DateKey AS EventEndDateKey,
+            FullDate AS EventStartDate,
+            FullDate AS EventEndDate,
+            YearNumber,
+            LocationCode,
+            LocationKey,
+            1 AS EventDays,
+            CASE
+                WHEN RainOM > 100.0 AND RainNP > 100.0
+                    THEN CASE WHEN RainOM <= RainNP THEN RainOM ELSE RainNP END
+                ELSE NULL
+            END AS ConfirmedRain_mm,
+            CAST(NULL AS DECIMAL(6,2)) AS MaxTemp_C,
+            CASE
+                WHEN RainOM > 100.0 AND RainNP > 100.0 THEN N'Đã chi trả'
+                ELSE N'Cần thẩm định'
+            END AS BaseStatus
+        FROM DayRain
+        WHERE RainOM > 100.0 OR RainNP > 100.0
+    ),
+    -- 5b. Su kien NANG (>= 3 ngay lien tiep Tmax >= 37 C; METAR neu <=50km & co so lieu, nguoc lai OM)
+    DayTemp AS (
+        SELECT
+            dt.DateKey,
+            dt.FullDate,
+            dt.YearNumber,
+            l.LocationCode,
+            MAX(l.LocationKey) AS LocationKey,
+            COALESCE(
+                MAX(CASE WHEN l.IsStationRepresentative = 1 AND s.SourceCode = N'METAR' THEN f.Tmax_C END),
+                MAX(CASE WHEN s.SourceCode = N'OM' THEN f.Tmax_C END)
+            ) AS EffTmax
+        FROM core.FactWeatherDaily f
+        INNER JOIN core.DimDate dt     ON f.DateKey     = dt.DateKey
+        INNER JOIN core.DimLocation l  ON f.LocationKey = l.LocationKey
+        INNER JOIN core.DimSource s    ON f.SourceKey   = s.SourceKey
+        INNER JOIN #ScopeLocYears a    ON l.LocationCode = a.LocationCode AND dt.YearNumber = a.YearNumber
+        WHERE s.SourceCode IN (N'METAR', N'OM')
+        GROUP BY dt.DateKey, dt.FullDate, dt.YearNumber, l.LocationCode
+    ),
+    HotSeq AS (
+        SELECT
+            DateKey, FullDate, YearNumber, LocationCode, LocationKey, EffTmax,
+            DATEADD(DAY, -CAST(ROW_NUMBER() OVER (PARTITION BY LocationCode ORDER BY FullDate) AS INT), FullDate) AS GrpId
+        FROM DayTemp
+        WHERE EffTmax >= 37.0
+    ),
+    HeatAgg AS (
+        SELECT
+            MIN(DateKey)    AS EventStartDateKey,
+            MAX(DateKey)    AS EventEndDateKey,
+            MIN(FullDate)   AS EventStartDate,
+            MAX(FullDate)   AS EventEndDate,
+            MIN(YearNumber) AS YearNumber,
+            LocationCode,
+            COUNT(*)        AS EventDays,
+            MAX(EffTmax)    AS MaxTemp_C
+        FROM HotSeq
+        GROUP BY LocationCode, GrpId
+        HAVING COUNT(*) >= 3
+    ),
+    HeatEvents AS (
+        SELECT
+            N'NANG' AS EventType,
+            h.EventStartDateKey,
+            h.EventEndDateKey,
+            h.EventStartDate,
+            h.EventEndDate,
+            h.YearNumber,
+            h.LocationCode,
+            COALESCE(locStart.LocationKey, -1) AS LocationKey,
+            h.EventDays,
+            CAST(NULL AS DECIMAL(9,2)) AS ConfirmedRain_mm,
+            h.MaxTemp_C,
+            CASE
+                WHEN h.EventEndDate >= DATEADD(DAY, -1, @TodayVn) THEN N'Đang theo dõi'
+                ELSE N'Đã chi trả'
+            END AS BaseStatus
+        FROM HeatAgg h
+        OUTER APPLY (
+            SELECT TOP (1) l.LocationKey
+            FROM core.DimLocation l
+            WHERE l.LocationCode = h.LocationCode
+              AND h.EventStartDate >= l.EffectiveDate
+              AND h.EventStartDate <  l.ExpiryDate
+            ORDER BY l.EffectiveDate DESC
+        ) locStart
+    ),
+    AllCandidates AS (
+        SELECT * FROM RainEvents
+        UNION ALL
+        SELECT * FROM HeatEvents
+    ),
+    MatchedContracts AS (
+        SELECT
+            e.EventType,
+            e.EventStartDateKey,
+            e.EventEndDateKey,
+            e.EventStartDate,
+            e.EventEndDate,
+            e.YearNumber,
+            c.ContractKey,
+            c.ContractNo,
+            e.LocationKey,
+            e.EventDays,
+            e.ConfirmedRain_mm,
+            e.MaxTemp_C,
+            e.BaseStatus,
+            c.SumInsured_VND,
+            COALESCE(pt.PayoutTierKey, -1) AS PayoutTierKey,
+            COALESCE(pt.PayoutRate, 0.0000) AS PayoutRate,
+            CAST(ROUND(c.SumInsured_VND * COALESCE(pt.PayoutRate, 0.0000), 0) AS DECIMAL(18,0)) AS RawAmount
+        FROM AllCandidates e
+        INNER JOIN core.DimContract c
+            ON c.LocationCode = e.LocationCode
+           AND c.ProductCode  = e.EventType
+           AND e.EventStartDate >= c.PolicyStartDate
+           AND e.EventStartDate <= c.PolicyEndDate
+           AND e.EventStartDate >= c.EffectiveDate
+           AND e.EventStartDate <  c.ExpiryDate
+           AND c.ContractKey <> -1
+        LEFT JOIN core.DimPayoutTier pt
+            ON pt.ProductCode = e.EventType
+           AND (
+                  (e.EventType = N'MUA' AND e.ConfirmedRain_mm IS NOT NULL
+                   AND e.ConfirmedRain_mm > pt.LowerBound
+                   AND (pt.UpperBound IS NULL OR e.ConfirmedRain_mm <= pt.UpperBound))
+               OR (e.EventType = N'NANG'
+                   AND e.EventDays >= pt.LowerBound
+                   AND (pt.UpperBound IS NULL OR e.EventDays <= pt.UpperBound))
+               )
+    ),
+    -- Tran chi tra 100% STBH trong nam (tong tien chi truoc do trong cung ContractNo + Nam)
+    CappedPayouts AS (
+        SELECT
+            *,
+            SUM(RawAmount) OVER (
+                PARTITION BY ContractNo, YearNumber
+                ORDER BY EventStartDateKey, EventType
+                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+            ) AS PrevYearPaid
+        FROM MatchedContracts
+    )
+    SELECT
+        EventType,
+        EventStartDateKey,
+        EventEndDateKey,
+        @LoadDateKey AS DetectedDateKey,
+        CASE WHEN BaseStatus = N'Đã chi trả' THEN EventEndDateKey ELSE 19000101 END AS ClosedDateKey,
+        ContractKey,
+        LocationKey,
+        PayoutTierKey,
+        EventDays,
+        ConfirmedRain_mm,
+        MaxTemp_C,
+        PayoutRate,
+        CASE
+            WHEN RawAmount = 0 THEN 0
+            WHEN COALESCE(PrevYearPaid, 0) >= SumInsured_VND THEN 0
+            WHEN COALESCE(PrevYearPaid, 0) + RawAmount > SumInsured_VND
+                THEN SumInsured_VND - COALESCE(PrevYearPaid, 0)
+            ELSE RawAmount
+        END AS PayoutAmount_VND,
+        CASE
+            WHEN RawAmount > 0 AND COALESCE(PrevYearPaid, 0) >= SumInsured_VND THEN N'Vượt trần 100%'
+            ELSE BaseStatus
+        END AS Status,
+        ContractNo AS ContractNo_DD
+    INTO #PayoutUpsert
+    FROM CappedPayouts;
+
+    -- Khop theo ContractNo_DD + EventType + EventStartDateKey de SDBS SCD2 doi ContractKey van cap nhat tai cho, khong chi tra kep
+    UPDATE fp
+    SET fp.ContractKey      = p.ContractKey,
+        fp.LocationKey      = p.LocationKey,
+        fp.EventEndDateKey  = p.EventEndDateKey,
+        fp.ClosedDateKey    = p.ClosedDateKey,
+        fp.PayoutTierKey    = p.PayoutTierKey,
+        fp.EventDays        = p.EventDays,
+        fp.ConfirmedRain_mm = p.ConfirmedRain_mm,
+        fp.MaxTemp_C        = p.MaxTemp_C,
+        fp.PayoutRate       = p.PayoutRate,
+        fp.PayoutAmount_VND = p.PayoutAmount_VND,
+        fp.Status           = p.Status,
+        fp.BatchId_DD       = @BatchId,
+        fp.UpdatedAt        = @NowUtc
+    FROM core.FactPayoutEvent fp
+    INNER JOIN #PayoutUpsert p
+        ON fp.ContractNo_DD     = p.ContractNo_DD
+       AND fp.EventType         = p.EventType
+       AND fp.EventStartDateKey = p.EventStartDateKey
+    WHERE fp.ContractKey                    <> p.ContractKey
+       OR fp.LocationKey                    <> p.LocationKey
+       OR fp.EventEndDateKey                <> p.EventEndDateKey
+       OR fp.ClosedDateKey                  <> p.ClosedDateKey
+       OR fp.PayoutTierKey                  <> p.PayoutTierKey
+       OR fp.EventDays                      <> p.EventDays
+       OR COALESCE(fp.ConfirmedRain_mm, -1) <> COALESCE(p.ConfirmedRain_mm, -1)
+       OR COALESCE(fp.MaxTemp_C, -999)      <> COALESCE(p.MaxTemp_C, -999)
+       OR fp.PayoutRate                     <> p.PayoutRate
+       OR fp.PayoutAmount_VND               <> p.PayoutAmount_VND
+       OR fp.Status                         <> p.Status;
+
+    INSERT INTO core.FactPayoutEvent (
+        EventType, EventStartDateKey, EventEndDateKey, DetectedDateKey, ClosedDateKey,
+        ContractKey, LocationKey, PayoutTierKey, EventDays, ConfirmedRain_mm, MaxTemp_C,
+        PayoutRate, PayoutAmount_VND, Status, ContractNo_DD, BatchId_DD, UpdatedAt
+    )
+    SELECT
+        p.EventType, p.EventStartDateKey, p.EventEndDateKey, p.DetectedDateKey, p.ClosedDateKey,
+        p.ContractKey, p.LocationKey, p.PayoutTierKey, p.EventDays, p.ConfirmedRain_mm, p.MaxTemp_C,
+        p.PayoutRate, p.PayoutAmount_VND, p.Status, p.ContractNo_DD, @BatchId, @NowUtc
+    FROM #PayoutUpsert p
+    WHERE NOT EXISTS (
+        SELECT 1 FROM core.FactPayoutEvent fp
+        WHERE fp.ContractNo_DD     = p.ContractNo_DD
+          AND fp.EventType         = p.EventType
+          AND fp.EventStartDateKey = p.EventStartDateKey
+    );
+END;
+GO
+
 CREATE OR ALTER PROCEDURE etl.usp_UpsertDimContract
     @BatchId BIGINT
 AS
@@ -297,6 +593,13 @@ BEGIN
     SET XACT_ABORT ON;
 
     BEGIN TRAN;
+
+    -- Theo doi cac diem/nam bi anh huong boi hop dong moi hoac SDBS de dong bo FactContractCoverage & FactPayoutEvent
+    DECLARE @ChangedContracts TABLE (
+        ContractNo    NVARCHAR(50) NOT NULL,
+        LocationCode  NVARCHAR(20) NOT NULL,
+        EffectiveDate DATE         NOT NULL
+    );
 
     -- SCD Type 1: cap nhat ten khach hang theo ban moi nhat
     ;WITH LatestCust AS (
@@ -353,6 +656,10 @@ BEGIN
                   OR PolicyStartDate <> @PolicyStart
                   OR PolicyEndDate   <> @PolicyEnd
               );
+
+            IF @@ROWCOUNT > 0
+                INSERT INTO @ChangedContracts (ContractNo, LocationCode, EffectiveDate)
+                VALUES (@ContractNo, @LocationCode, @EffDate);
         END
         ELSE
         BEGIN
@@ -409,6 +716,9 @@ BEGIN
                     @SumInsured, @PolicyStart, @PolicyEnd,
                     @EffDate, @NewExpiry, @NewIsCurr
                 );
+
+                INSERT INTO @ChangedContracts (ContractNo, LocationCode, EffectiveDate)
+                VALUES (@ContractNo, @LocationCode, @EffDate);
             END;
         END;
 
@@ -418,6 +728,66 @@ BEGIN
 
     CLOSE cur;
     DEALLOCATE cur;
+
+    -- Dong bo FactContractCoverage (cap nhat tai cho, khong xoa) va tinh lai FactPayoutEvent cho SDBS (TC09)
+    IF EXISTS (SELECT 1 FROM @ChangedContracts)
+    BEGIN
+        UPDATE fcc
+        SET fcc.ContractKey = cNew.ContractKey
+        FROM core.FactContractCoverage fcc
+        INNER JOIN core.DimDate dt       ON fcc.DateKey     = dt.DateKey
+        INNER JOIN core.DimContract cOld ON fcc.ContractKey = cOld.ContractKey
+        INNER JOIN core.DimContract cNew
+            ON cNew.ContractNo = cOld.ContractNo
+           AND dt.FullDate >= cNew.PolicyStartDate
+           AND dt.FullDate <= cNew.PolicyEndDate
+           AND dt.FullDate >= cNew.EffectiveDate
+           AND dt.FullDate <  cNew.ExpiryDate
+           AND cNew.ContractKey <> -1
+        WHERE cOld.ContractNo IN (SELECT DISTINCT ContractNo FROM @ChangedContracts)
+          AND fcc.ContractKey <> cNew.ContractKey;
+
+        INSERT INTO core.FactContractCoverage (DateKey, ContractKey, LocationKey)
+        SELECT DISTINCT wd.DateKey, c.ContractKey, wd.LocationKey
+        FROM core.FactWeatherDaily wd
+        INNER JOIN core.DimDate dt     ON wd.DateKey     = dt.DateKey
+        INNER JOIN core.DimLocation l  ON wd.LocationKey = l.LocationKey
+        INNER JOIN core.DimContract c
+            ON c.LocationCode = l.LocationCode
+           AND dt.FullDate >= c.PolicyStartDate
+           AND dt.FullDate <= c.PolicyEndDate
+           AND dt.FullDate >= c.EffectiveDate
+           AND dt.FullDate <  c.ExpiryDate
+           AND c.ContractKey <> -1
+        WHERE l.LocationKey <> -1
+          AND c.ContractNo IN (SELECT DISTINCT ContractNo FROM @ChangedContracts)
+          AND NOT EXISTS (
+              SELECT 1 FROM core.FactContractCoverage fcc
+              WHERE fcc.DateKey     = wd.DateKey
+                AND fcc.ContractKey = c.ContractKey
+                AND fcc.LocationKey = wd.LocationKey
+          );
+
+        DECLARE @RecLoc NVARCHAR(20), @RecFromYr SMALLINT;
+        DECLARE curRec CURSOR LOCAL FAST_FORWARD FOR
+            SELECT LocationCode, CAST(MIN(YEAR(EffectiveDate)) AS SMALLINT)
+            FROM @ChangedContracts
+            GROUP BY LocationCode;
+
+        OPEN curRec;
+        FETCH NEXT FROM curRec INTO @RecLoc, @RecFromYr;
+        WHILE @@FETCH_STATUS = 0
+        BEGIN
+            EXEC etl.usp_RecalculatePayouts
+                @BatchId      = @BatchId,
+                @LocationCode = @RecLoc,
+                @FromYear     = @RecFromYr;
+
+            FETCH NEXT FROM curRec INTO @RecLoc, @RecFromYr;
+        END;
+        CLOSE curRec;
+        DEALLOCATE curRec;
+    END;
 
     DELETE FROM etl.StgContract WHERE BatchId = @BatchId;
     COMMIT TRAN;
@@ -439,9 +809,11 @@ BEGIN
     DECLARE @RowsRead INT = 0,
             @RowsInserted INT = 0,
             @RowsUpdated INT = 0,
-            @RowsSkipped INT = 0;
+            @RowsSkipped INT = 0,
+            @RowsRejected INT = 0;
 
     SELECT @RowsRead = COUNT(*) FROM etl.StgWeatherHourly WHERE BatchId = @BatchId;
+    SELECT @RowsRejected = COUNT(*) FROM etl.RejectLog WHERE BatchId = @BatchId;
 
     -- 1. Junk Dimension DimDataFlag: chi sinh to hop co that
     INSERT INTO core.DimDataFlag (Channel, ReportType, Completeness)
@@ -490,7 +862,8 @@ BEGIN
         r.Precip_mm,
         r.WindSpeed_ms,
         r.Channel,
-        r.ReportType
+        r.ReportType,
+        r.Completeness
     INTO #Resolved
     FROM Ranked r
     LEFT JOIN core.DimDate d     ON r.DateKey = d.DateKey
@@ -508,7 +881,7 @@ BEGIN
     ) loc
     WHERE r.Rn = 1;
 
-    -- 3. Lop 3: Upsert FactWeatherHourly (khong ghi de NULL, Lich su khong de Dinh ky, COR cap nhat)
+    -- 3. Lop 3: Upsert FactWeatherHourly (khong ghi de NULL, Lich su khong de Dinh ky, Goc khong de COR, COR & du lieu bo sung cap nhat)
     UPDATE t
     SET t.Temperature_C = COALESCE(s.Temperature_C, t.Temperature_C),
         t.Dewpoint_C    = COALESCE(s.Dewpoint_C,    t.Dewpoint_C),
@@ -517,6 +890,8 @@ BEGIN
         t.WindSpeed_ms  = COALESCE(s.WindSpeed_ms,  t.WindSpeed_ms),
         t.DataFlagKey   = CASE
                               WHEN s.ReportType = N'Sửa – COR' THEN s.DataFlagKey
+                              WHEN tf.Completeness = N'Thiếu một phần' AND s.Completeness = N'Đủ' THEN s.DataFlagKey
+                              WHEN s.Channel = N'Định kỳ' AND tf.Channel = N'Lịch sử' THEN s.DataFlagKey
                               ELSE t.DataFlagKey
                           END,
         t.LoadDateKey   = @LoadDateKey,
@@ -531,8 +906,10 @@ BEGIN
        AND t.SourceKey = s.SourceKey
     INNER JOIN core.DimDataFlag tf ON t.DataFlagKey = tf.DataFlagKey
     WHERE NOT (s.Channel = N'Lịch sử' AND tf.Channel = N'Định kỳ')
+      AND NOT (s.ReportType = N'Gốc' AND tf.ReportType = N'Sửa – COR')
       AND (
              (s.ReportType = N'Sửa – COR' AND tf.ReportType <> N'Sửa – COR')
+          OR (tf.Completeness = N'Thiếu một phần' AND s.Completeness = N'Đủ')
           OR (s.Temperature_C IS NOT NULL AND (t.Temperature_C IS NULL OR t.Temperature_C <> s.Temperature_C))
           OR (s.Dewpoint_C    IS NOT NULL AND (t.Dewpoint_C    IS NULL OR t.Dewpoint_C    <> s.Dewpoint_C))
           OR (s.Humidity_Pct  IS NOT NULL AND (t.Humidity_Pct  IS NULL OR t.Humidity_Pct  <> s.Humidity_Pct))
@@ -820,8 +1197,11 @@ BEGIN
         INTO #PayoutUpsert
         FROM CappedPayouts;
 
+        -- Khop theo ContractNo_DD + EventType + EventStartDateKey de SDBS SCD2 doi ContractKey khong sinh chi tra kep
         UPDATE fp
-        SET fp.EventEndDateKey  = p.EventEndDateKey,
+        SET fp.ContractKey      = p.ContractKey,
+            fp.LocationKey      = p.LocationKey,
+            fp.EventEndDateKey  = p.EventEndDateKey,
             fp.ClosedDateKey    = p.ClosedDateKey,
             fp.PayoutTierKey    = p.PayoutTierKey,
             fp.EventDays        = p.EventDays,
@@ -834,18 +1214,20 @@ BEGIN
             fp.UpdatedAt        = @NowUtc
         FROM core.FactPayoutEvent fp
         INNER JOIN #PayoutUpsert p
-            ON fp.ContractKey = p.ContractKey
-           AND fp.EventType = p.EventType
+            ON fp.ContractNo_DD     = p.ContractNo_DD
+           AND fp.EventType         = p.EventType
            AND fp.EventStartDateKey = p.EventStartDateKey
-        WHERE fp.EventEndDateKey              <> p.EventEndDateKey
-           OR fp.ClosedDateKey                <> p.ClosedDateKey
-           OR fp.PayoutTierKey                <> p.PayoutTierKey
-           OR fp.EventDays                    <> p.EventDays
-           OR COALESCE(fp.ConfirmedRain_mm,-1) <> COALESCE(p.ConfirmedRain_mm,-1)
-           OR COALESCE(fp.MaxTemp_C,-999)     <> COALESCE(p.MaxTemp_C,-999)
-           OR fp.PayoutRate                   <> p.PayoutRate
-           OR fp.PayoutAmount_VND             <> p.PayoutAmount_VND
-           OR fp.Status                       <> p.Status;
+        WHERE fp.ContractKey                    <> p.ContractKey
+           OR fp.LocationKey                    <> p.LocationKey
+           OR fp.EventEndDateKey                <> p.EventEndDateKey
+           OR fp.ClosedDateKey                  <> p.ClosedDateKey
+           OR fp.PayoutTierKey                  <> p.PayoutTierKey
+           OR fp.EventDays                      <> p.EventDays
+           OR COALESCE(fp.ConfirmedRain_mm,-1)  <> COALESCE(p.ConfirmedRain_mm,-1)
+           OR COALESCE(fp.MaxTemp_C,-999)       <> COALESCE(p.MaxTemp_C,-999)
+           OR fp.PayoutRate                     <> p.PayoutRate
+           OR fp.PayoutAmount_VND               <> p.PayoutAmount_VND
+           OR fp.Status                         <> p.Status;
 
         INSERT INTO core.FactPayoutEvent (
             EventType, EventStartDateKey, EventEndDateKey, DetectedDateKey, ClosedDateKey,
@@ -859,8 +1241,8 @@ BEGIN
         FROM #PayoutUpsert p
         WHERE NOT EXISTS (
             SELECT 1 FROM core.FactPayoutEvent fp
-            WHERE fp.ContractKey = p.ContractKey
-              AND fp.EventType = p.EventType
+            WHERE fp.ContractNo_DD     = p.ContractNo_DD
+              AND fp.EventType         = p.EventType
               AND fp.EventStartDateKey = p.EventStartDateKey
         );
     END;
@@ -931,7 +1313,8 @@ BEGIN
         RowsRead     = @RowsRead,
         RowsInserted = @RowsInserted,
         RowsUpdated  = @RowsUpdated,
-        RowsSkipped  = @RowsSkipped
+        RowsSkipped  = @RowsSkipped,
+        RowsRejected = @RowsRejected
     WHERE BatchId = @BatchId;
 
     DELETE FROM etl.StgWeatherHourly WHERE BatchId = @BatchId;

@@ -34,6 +34,12 @@ FROM core.FactPayoutEvent
 GROUP BY ContractKey, EventType, EventStartDateKey
 HAVING COUNT(*) > 1;
 
+-- 4b. Khong chi tra hai lan theo so hop dong goc (ke ca khi SDBS SCD2 doi ContractKey): phai tra ve 0 dong
+SELECT ContractNo_DD, EventType, EventStartDateKey, COUNT(*) AS SoDong
+FROM core.FactPayoutEvent
+GROUP BY ContractNo_DD, EventType, EventStartDateKey
+HAVING COUNT(*) > 1;
+
 -- 5. Kiem tra NULL trong Dimension (dong 25 ma tran): dem so dong co FK = -1 hoac 19000101
 SELECT
     SUM(CASE WHEN DateKey = 19000101 THEN 1 ELSE 0 END) AS FkDate_KhongXacDinh,

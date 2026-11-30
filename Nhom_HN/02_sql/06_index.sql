@@ -25,6 +25,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_FactPayoutEvent_Grain
         ON core.FactPayoutEvent (ContractKey, EventType, EventStartDateKey);
 GO
 
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_FactPayoutEvent_ContractNoGrain' AND object_id = OBJECT_ID(N'core.FactPayoutEvent'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_FactPayoutEvent_ContractNoGrain
+        ON core.FactPayoutEvent (ContractNo_DD, EventType, EventStartDateKey);
+GO
+
 -- 2. Filtered Unique Index: moi LocationCode / ContractNo chi co toi da 1 dong IsCurrent = 1
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_DimLocation_Current' AND object_id = OBJECT_ID(N'core.DimLocation'))
     CREATE UNIQUE NONCLUSTERED INDEX UX_DimLocation_Current

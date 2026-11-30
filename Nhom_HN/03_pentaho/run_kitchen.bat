@@ -7,6 +7,7 @@ if "%JOB_FILE%"=="" (
     exit /b 1
 )
 shift
-cd /d C:\data-integration
+if "%PENTAHO_HOME%"=="" set "PENTAHO_HOME=C:\data-integration"
+cd /d "%PENTAHO_HOME%"
 call Kitchen.bat "/file:%JOB_FILE%" /level:Basic %1 %2 %3 %4
 exit /b %ERRORLEVEL%

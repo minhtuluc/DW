@@ -1,26 +1,26 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <transformation>
   <info>
     <name>T_GEN_EXTRACT_TASKS</name>
-    <description/>
-    <extended_description/>
-    <trans_version/>
+    <description />
+    <extended_description />
+    <trans_version />
     <trans_type>Normal</trans_type>
     <trans_status>0</trans_status>
     <directory>/</directory>
     <parameters>
       <parameter><name>MODE</name><default_value>DAILY</default_value><description>AWC, DAILY, HISTORY, REF</description></parameter>
-      <parameter><name>START_YEAR</name><default_value>2021</default_value><description/></parameter>
-      <parameter><name>END_YEAR</name><default_value>2026</default_value><description/></parameter>
+      <parameter><name>START_YEAR</name><default_value>2021</default_value><description /></parameter>
+      <parameter><name>END_YEAR</name><default_value>2026</default_value><description /></parameter>
     </parameters>
     <log>
-      <trans-log-table><connection/><schema/><table/><size_limit_lines/><interval/><timeout_days/></trans-log-table>
-      <perf-log-table><connection/><schema/><table/><interval/><timeout_days/></perf-log-table>
-      <channel-log-table><connection/><schema/><table/><timeout_days/></channel-log-table>
-      <step-log-table><connection/><schema/><table/><timeout_days/></step-log-table>
-      <metrics-log-table><connection/><schema/><table/><timeout_days/></metrics-log-table>
+      <trans-log-table><connection /><schema /><table /><size_limit_lines /><interval /><timeout_days /></trans-log-table>
+      <perf-log-table><connection /><schema /><table /><interval /><timeout_days /></perf-log-table>
+      <channel-log-table><connection /><schema /><table /><timeout_days /></channel-log-table>
+      <step-log-table><connection /><schema /><table /><timeout_days /></step-log-table>
+      <metrics-log-table><connection /><schema /><table /><timeout_days /></metrics-log-table>
     </log>
-    <maxdate><connection/><table/><field/><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
+    <maxdate><connection /><table /><field /><offset>0.0</offset><maxdiff>0.0</maxdiff></maxdate>
     <size_rowset>10000</size_rowset>
     <sleep_time_empty>50</sleep_time_empty>
     <sleep_time_full>50</sleep_time_full>
@@ -28,34 +28,34 @@
     <feedback_shown>Y</feedback_shown>
     <feedback_size>50000</feedback_size>
     <using_thread_priorities>Y</using_thread_priorities>
-    <shared_objects_file/>
+    <shared_objects_file />
     <capture_step_performance>N</capture_step_performance>
     <step_performance_capturing_delay>1000</step_performance_capturing_delay>
     <step_performance_capturing_size_limit>100</step_performance_capturing_size_limit>
-    <dependencies/>
-    <partitionschemas/>
-    <slaveservers/>
-    <clusterschemas/>
+    <dependencies />
+    <partitionschemas />
+    <slaveservers />
+    <clusterschemas />
     <created_user>-</created_user>
     <created_date>2026/11/26 17:00:00.000</created_date>
     <modified_user>-</modified_user>
     <modified_date>2026/11/26 17:00:00.000</modified_date>
-    <key_for_session_key/>
+    <key_for_session_key />
     <is_key_private>N</is_key_private>
   </info>
-  <notepads/>
+  <notepads />
   <connection>
     <name>PJICO_DWH</name>
-    <server/>
+    <server />
     <type>GENERIC</type>
     <access>Native</access>
-    <database/>
+    <database />
     <port>-1</port>
-    <username/>
+    <username />
     <password>Encrypted </password>
-    <servername/>
-    <data_tablespace/>
-    <index_tablespace/>
+    <servername />
+    <data_tablespace />
+    <index_tablespace />
     <attributes>
       <attribute><code>CUSTOM_DRIVER_CLASS</code><attribute>com.microsoft.sqlserver.jdbc.SQLServerDriver</attribute></attribute>
       <attribute><code>CUSTOM_URL</code><attribute>jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;</attribute></attribute>
@@ -77,29 +77,29 @@
   <step>
     <name>Trigger</name>
     <type>DataGrid</type>
-    <description/>
+    <description />
     <distribute>Y</distribute>
-    <custom_distribution/>
+    <custom_distribution />
     <copies>1</copies>
-    <partitioning><method>none</method><schema_name/></partitioning>
+    <partitioning><method>none</method><schema_name /></partitioning>
     <fields>
-      <field><name>trigger_id</name><type>Integer</type><format/><currency/><decimal/><group/><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
+      <field><name>trigger_id</name><type>Integer</type><format /><currency /><decimal /><group /><length>-1</length><precision>-1</precision><set_empty_string>N</set_empty_string></field>
     </fields>
     <data>
       <line><item>1</item></line>
     </data>
-    <cluster_schema/>
-    <remotesteps><input/><output/></remotesteps>
+    <cluster_schema />
+    <remotesteps><input /><output /></remotesteps>
     <GUI><xloc>100</xloc><yloc>120</yloc><draw>Y</draw></GUI>
   </step>
   <step>
     <name>Build Extract Tasks</name>
     <type>ScriptValueMod</type>
-    <description/>
+    <description />
     <distribute>Y</distribute>
-    <custom_distribution/>
+    <custom_distribution />
     <copies>1</copies>
-    <partitioning><method>none</method><schema_name/></partitioning>
+    <partitioning><method>none</method><schema_name /></partitioning>
     <compatible>N</compatible>
     <optimizationLevel>9</optimizationLevel>
     <jsScripts>
@@ -107,29 +107,32 @@
         <jsScript_type>0</jsScript_type>
         <jsScript_name>Script 1</jsScript_name>
         <jsScript_script>
-var DWH_JDBC_URL = &quot;jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;&quot;;
+var _cfgJdbc = String(getVariable("DWH_JDBC_URL", "")).trim();
+var DWH_JDBC_URL = (_cfgJdbc &amp;&amp; _cfgJdbc.indexOf("${") &lt; 0) ? _cfgJdbc : "jdbc:sqlserver://localhost:1433;databaseName=PJICO_DWH;integratedSecurity=true;encrypt=true;trustServerCertificate=true;";
+var _cfgStg = String(getVariable("STAGING_DIR", "")).trim();
+var STAGING_DIR = (_cfgStg &amp;&amp; _cfgStg.indexOf("${") &lt; 0) ? _cfgStg.replace(/[\\\/]+$/, "") : "C:\\staging";
 function endsWithStr(s, suf) { var a = String(s); var b = String(suf); return a.length &gt;= b.length &amp;&amp; a.substring(a.length - b.length) === b; }
 function openDwhConn() {
-    java.lang.Class.forName(&quot;com.microsoft.sqlserver.jdbc.SQLServerDriver&quot;);
+    java.lang.Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
     return java.sql.DriverManager.getConnection(DWH_JDBC_URL);
 }
 function sha1File(path) {
-    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
+    var md = java.security.MessageDigest.getInstance("SHA-1");
     var bytes = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path));
     var dig = md.digest(bytes);
     var sb = new java.lang.StringBuilder();
     for (var i = 0; i &lt; dig.length; i++) {
-        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+        sb.append(java.lang.String.format("%02x", java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
     }
     return String(sb.toString());
 }
 function sha1String(s) {
-    var md = java.security.MessageDigest.getInstance(&quot;SHA-1&quot;);
-    var bytes = new java.lang.String(s).getBytes(&quot;UTF-8&quot;);
+    var md = java.security.MessageDigest.getInstance("SHA-1");
+    var bytes = new java.lang.String(s).getBytes("UTF-8");
     var dig = md.digest(bytes);
     var sb = new java.lang.StringBuilder();
     for (var i = 0; i &lt; dig.length; i++) {
-        sb.append(java.lang.String.format(&quot;%02x&quot;, java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
+        sb.append(java.lang.String.format("%02x", java.lang.Integer.valueOf(dig[i] &amp; 0xff)));
     }
     return String(sb.toString());
 }
@@ -141,22 +144,22 @@ function moveFileSafe(srcPath, destDir, destName) {
     return String(tgt.toString());
 }
 function readUtf8(path) {
-    return String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), &quot;UTF-8&quot;));
+    return String(new java.lang.String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), "UTF-8"));
 }
 function readLocations() {
-    var lines = readUtf8(&quot;C:\\staging\\_config\\locations.csv&quot;).split(/\r?\n/);
+    var lines = readUtf8(STAGING_DIR + "\\_config\\locations.csv").split(/\r?\n/);
     var res = [];
     for (var i = 1; i &lt; lines.length; i++) {
         var ln = lines[i].trim();
         if (!ln) continue;
-        var p = ln.split(&quot;,&quot;);
+        var p = ln.split(",");
         res.push({ code: p[0].trim(), name: p[1].trim(), lat: p[2].trim(), lon: p[3].trim(), icao: p[4].trim(), provRaw: p[5].trim() });
     }
     return res;
 }
 function utcMillisToVnDateHour(utcMs) {
     var vnMs = utcMs + 7 * 3600 * 1000;
-    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
     cal.setTimeInMillis(vnMs);
     var y = cal.get(java.util.Calendar.YEAR);
     var m = cal.get(java.util.Calendar.MONTH) + 1;
@@ -167,31 +170,31 @@ function utcMillisToVnDateHour(utcMs) {
 }
 function parseIsoUtcMillis(isoStr) {
     // Handles 2026-11-05T00:00 or 2026-11-07T04:00:00.000Z or 2021-01-01 00:00
-    var s = String(isoStr).trim().replace(&quot; &quot;, &quot;T&quot;);
-    if (s.length == 16) s += &quot;:00&quot;;
-    if (s.indexOf(&quot;Z&quot;) &lt; 0) s += &quot;Z&quot;;
+    var s = String(isoStr).trim().replace(" ", "T");
+    if (s.length == 16) s += ":00";
+    if (s.indexOf("Z") &lt; 0) s += "Z";
     return java.time.Instant.parse(s).toEpochMilli();
 }
 function fmtUtcDateCompact(ms) {
-    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
     cal.setTimeInMillis(ms);
-    return java.lang.String.format(&quot;%04d%02d%02d&quot;,
+    return java.lang.String.format("%04d%02d%02d",
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
 }
 function fmtUtcDateIso(ms) {
-    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
     cal.setTimeInMillis(ms);
-    return java.lang.String.format(&quot;%04d-%02d-%02d&quot;,
+    return java.lang.String.format("%04d-%02d-%02d",
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)));
 }
 function fmtUtcStamp(ms) {
-    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(&quot;UTC&quot;));
+    var cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
     cal.setTimeInMillis(ms);
-    return java.lang.String.format(&quot;%04d%02d%02dT%02d%02d&quot;,
+    return java.lang.String.format("%04d%02d%02dT%02d%02d",
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.YEAR)),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.MONTH) + 1),
         java.lang.Integer.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)),
@@ -203,9 +206,9 @@ function toUtcTimestamp(utcMs) {
     return java.sql.Timestamp.valueOf(ldt);
 }
 
-var mode = String(getVariable(&quot;MODE&quot;, &quot;DAILY&quot;)).toUpperCase();
-var startYear = parseInt(String(getVariable(&quot;START_YEAR&quot;, &quot;2021&quot;)), 10);
-var endYear = parseInt(String(getVariable(&quot;END_YEAR&quot;, &quot;2026&quot;)), 10);
+var mode = String(getVariable("MODE", "DAILY")).toUpperCase();
+var startYear = parseInt(String(getVariable("START_YEAR", "2021")), 10);
+var endYear = parseInt(String(getVariable("END_YEAR", "2026")), 10);
 
 var nowMs = java.lang.System.currentTimeMillis();
 var runStamp = String(fmtUtcStamp(nowMs));
@@ -214,13 +217,13 @@ var outMeta = getOutputRowMeta();
 
 function emitTask(url, targetFile, sourceCode, locCode, fromUtc, toUtc, channel) {
     var row = createRowCopy(outMeta.size());
-    row[outMeta.indexOfValue(&quot;task_url&quot;)]      = String(url);
-    row[outMeta.indexOfValue(&quot;task_file&quot;)]     = String(targetFile);
-    row[outMeta.indexOfValue(&quot;task_source&quot;)]   = String(sourceCode);
-    row[outMeta.indexOfValue(&quot;task_loc&quot;)]      = String(locCode);
-    row[outMeta.indexOfValue(&quot;task_from_utc&quot;)] = String(fromUtc);
-    row[outMeta.indexOfValue(&quot;task_to_utc&quot;)]   = String(toUtc);
-    row[outMeta.indexOfValue(&quot;task_channel&quot;)]  = String(channel);
+    row[outMeta.indexOfValue("task_url")]      = String(url);
+    row[outMeta.indexOfValue("task_file")]     = String(targetFile);
+    row[outMeta.indexOfValue("task_source")]   = String(sourceCode);
+    row[outMeta.indexOfValue("task_loc")]      = String(locCode);
+    row[outMeta.indexOfValue("task_from_utc")] = String(fromUtc);
+    row[outMeta.indexOfValue("task_to_utc")]   = String(toUtc);
+    row[outMeta.indexOfValue("task_channel")]  = String(channel);
     putRow(row);
 }
 
@@ -229,9 +232,9 @@ var watermarks = {};
 var conn = openDwhConn();
 try {
     var st = conn.createStatement();
-    var rs = st.executeQuery(&quot;SELECT SourceCode, LocationCode, CONVERT(VARCHAR(19), LastDataUtc, 120) AS LastUtc FROM etl.Watermark&quot;);
+    var rs = st.executeQuery("SELECT SourceCode, LocationCode, CONVERT(VARCHAR(19), LastDataUtc, 120) AS LastUtc FROM etl.Watermark");
     while (rs.next()) {
-        watermarks[String(rs.getString(1)) + &quot;|&quot; + String(rs.getString(2))] = String(rs.getString(3));
+        watermarks[String(rs.getString(1)) + "|" + String(rs.getString(2))] = String(rs.getString(3));
     }
     rs.close();
     st.close();
@@ -239,6 +242,76 @@ try {
     conn.close();
 }
 
+function stripAccentsShared(str) {
+    var s = new java.lang.String(str).toLowerCase();
+    s = s.replaceAll("[đ]", "d");
+    var norm = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD);
+    return String(norm.replaceAll("\\p{InCombiningDiacriticalMarks}+", ""));
+}
+function findLatestDmShared(prefix) {
+    var dirs = [STAGING_DIR + "\\danhmuc\\inbox"];
+    var procRoot = java.nio.file.Paths.get(STAGING_DIR + "\\danhmuc\\processed");
+    if (java.nio.file.Files.exists(procRoot)) {
+        var subStream = java.nio.file.Files.list(procRoot);
+        var subArr = subStream.toArray();
+        subStream.close();
+        subArr.sort();
+        for (var k = subArr.length - 1; k &gt;= 0; k--) dirs.push(String(subArr[k].toString()));
+    }
+    var best = null;
+    for (var d = 0; d &lt; dirs.length; d++) {
+        var dp = java.nio.file.Paths.get(dirs[d]);
+        if (!java.nio.file.Files.exists(dp)) continue;
+        var st = java.nio.file.Files.list(dp);
+        var arr = st.toArray();
+        st.close();
+        for (var i = 0; i &lt; arr.length; i++) {
+            var fn = String(arr[i].getFileName().toString());
+            if (fn.indexOf(prefix) === 0 &amp;&amp; endsWithStr(fn, ".json")) {
+                if (!best || fn &gt; String(best.getFileName().toString())) best = arr[i];
+            }
+        }
+        if (best) return String(best.toString());
+    }
+    return null;
+}
+function resolveV1CodesFromConfig() {
+    var v1Path = findLatestDmShared("dm_v1_");
+    if (!v1Path) return [];
+    var v1List = JSON.parse(readUtf8(v1Path));
+    var v1ByCodename = {};
+    for (var i = 0; i &lt; v1List.length; i++) {
+        var cn = String(v1List[i].codename).replace(/^(tinh_|thanh_pho_)/, "");
+        v1ByCodename[cn] = Number(v1List[i].code);
+    }
+    var abbrevMap = {};
+    var abPath = STAGING_DIR + "\\_config\\province_abbrev.csv";
+    if (java.nio.file.Files.exists(java.nio.file.Paths.get(abPath))) {
+        var abLines = readUtf8(abPath).split(/\r?\n/);
+        for (var i = 1; i &lt; abLines.length; i++) {
+            var ln = abLines[i].trim();
+            if (!ln) continue;
+            var sp = ln.split(",");
+            abbrevMap[sp[0].trim().toLowerCase()] = sp[1].trim().toLowerCase();
+        }
+    }
+    var locs = readLocations();
+    var seen = {};
+    var codes = [];
+    for (var i = 0; i &lt; locs.length; i++) {
+        var s = stripAccentsShared(locs[i].provRaw).trim();
+        s = s.replace(/^(tinh|t\.|thanh pho|tp\.|tp)\s+/i, "").trim();
+        var cn = abbrevMap[s] || s.replace(/[\s\-]+/g, "_").replace(/[^a-z0-9_]/g, "");
+        cn = abbrevMap[cn] || cn;
+        var code = v1ByCodename[cn];
+        if (code &amp;&amp; !seen[code]) {
+            seen[code] = true;
+            codes.push(code);
+        }
+    }
+    codes.sort(function(a, b) { return a - b; });
+    return codes;
+}
 function getStationsUnique() {
     var seen = {};
     var arr = [];
@@ -251,41 +324,49 @@ function getStationsUnique() {
     return arr;
 }
 
-if (mode == &quot;AWC&quot;) {
+if (mode == "AWC") {
     var stations = getStationsUnique();
-    var fromMs = nowMs - 24 * 3600 * 1000;
+    var awcHours = 24;
+    for (var li = 0; li &lt; locs.length; li++) {
+        var wmAwc = watermarks["METAR|" + locs[li].code];
+        if (wmAwc) {
+            var diffH = Math.ceil((nowMs - parseIsoUtcMillis(wmAwc)) / (3600 * 1000)) + 24;
+            if (diffH &gt; awcHours) awcHours = Math.min(360, diffH);
+        }
+    }
+    var fromMs = nowMs - awcHours * 3600 * 1000;
     var fromStr = String(fmtUtcStamp(fromMs)).substring(0, 11);
     var toStr   = String(runStamp).substring(0, 11);
-    var fromSql = String(fmtUtcDateIso(fromMs)) + &quot; &quot; + fromStr.substring(9, 11) + &quot;:00:00&quot;;
-    var toSql   = String(fmtUtcDateIso(nowMs)) + &quot; &quot; + toStr.substring(9, 11) + &quot;:00:00&quot;;
+    var fromSql = String(fmtUtcDateIso(fromMs)) + " " + fromStr.substring(9, 11) + ":00:00";
+    var toSql   = String(fmtUtcDateIso(nowMs)) + " " + toStr.substring(9, 11) + ":00:00";
     for (var i = 0; i &lt; stations.length; i++) {
         var icao = stations[i];
-        var url = &quot;https://aviationweather.gov/api/data/metar?ids=&quot; + icao + &quot;&amp;format=xml&amp;hours=24&quot;;
-        var fn  = &quot;C:\\staging\\awc\\inbox\\awc_&quot; + icao + &quot;_&quot; + fromStr + &quot;_&quot; + toStr + &quot;_&quot; + runStamp + &quot;.xml&quot;;
-        emitTask(url, fn, &quot;AWC&quot;, icao, fromSql, toSql, &quot;Định kỳ&quot;);
+        var url = "https://aviationweather.gov/api/data/metar?ids=" + icao + "&amp;format=xml&amp;hours=" + awcHours;
+        var fn  = STAGING_DIR + "\\awc\\inbox\\awc_" + icao + "_" + fromStr + "_" + toStr + "_" + runStamp + ".xml";
+        emitTask(url, fn, "AWC", icao, fromSql, toSql, "Định kỳ");
     }
-} else if (mode == &quot;DAILY&quot;) {
+} else if (mode == "DAILY") {
     var todayCompact = String(fmtUtcDateCompact(nowMs));
     for (var i = 0; i &lt; locs.length; i++) {
         var l = locs[i];
         // OM: watermark lookback 72h -&gt; past_days (min 3, max 92)
         var omPastDays = 3;
-        var wmOm = watermarks[&quot;OM|&quot; + l.code];
+        var wmOm = watermarks["OM|" + l.code];
         if (wmOm) {
             var diffDays = Math.floor((nowMs - parseIsoUtcMillis(wmOm)) / (24 * 3600 * 1000)) + 3;
             if (diffDays &gt; 3) omPastDays = Math.min(92, diffDays);
         }
         var omFromMs = nowMs - omPastDays * 24 * 3600 * 1000;
-        var omUrl = &quot;https://api.open-meteo.com/v1/forecast?latitude=&quot; + l.lat + &quot;&amp;longitude=&quot; + l.lon
-                  + &quot;&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=&quot; + omPastDays
-                  + &quot;&amp;forecast_days=0&amp;timezone=UTC&quot;;
-        var omFn  = &quot;C:\\staging\\om\\inbox\\om_&quot; + l.code + &quot;_&quot; + fmtUtcDateCompact(omFromMs) + &quot;_&quot; + todayCompact + &quot;_&quot; + runStamp + &quot;.json&quot;;
-        emitTask(omUrl, omFn, &quot;OM&quot;, l.code, fmtUtcDateIso(omFromMs) + &quot; 00:00:00&quot;, fmtUtcDateIso(nowMs) + &quot; 23:00:00&quot;, &quot;Định kỳ&quot;);
+        var omUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + l.lat + "&amp;longitude=" + l.lon
+                  + "&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;past_days=" + omPastDays
+                  + "&amp;forecast_days=0&amp;timezone=UTC";
+        var omFn  = STAGING_DIR + "\\om\\inbox\\om_" + l.code + "_" + fmtUtcDateCompact(omFromMs) + "_" + todayCompact + "_" + runStamp + ".json";
+        emitTask(omUrl, omFn, "OM", l.code, fmtUtcDateIso(omFromMs) + " 00:00:00", fmtUtcDateIso(nowMs) + " 23:00:00", "Định kỳ");
 
         // NP: watermark lookback 7 days (min 8 days back to yesterday)
         var npLookbackMs = 8 * 24 * 3600 * 1000;
         var npFromMs = nowMs - npLookbackMs;
-        var wmNp = watermarks[&quot;NP|&quot; + l.code];
+        var wmNp = watermarks["NP|" + l.code];
         if (wmNp) {
             var candMs = parseIsoUtcMillis(wmNp) - 7 * 24 * 3600 * 1000;
             if (candMs &lt; npFromMs) npFromMs = candMs;
@@ -295,12 +376,12 @@ if (mode == &quot;AWC&quot;) {
         var npToMs = nowMs - 24 * 3600 * 1000;
         var npFromC = String(fmtUtcDateCompact(npFromMs));
         var npToC   = String(fmtUtcDateCompact(npToMs));
-        var npUrl = &quot;https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=T2M,RH2M,PRECTOTCORR,WS10M&amp;community=RE&amp;latitude=&quot;
-                  + l.lat + &quot;&amp;longitude=&quot; + l.lon + &quot;&amp;start=&quot; + npFromC + &quot;&amp;end=&quot; + npToC + &quot;&amp;format=CSV&amp;time-standard=UTC&quot;;
-        var npFn  = &quot;C:\\staging\\np\\inbox\\np_&quot; + l.code + &quot;_&quot; + npFromC + &quot;_&quot; + npToC + &quot;_&quot; + runStamp + &quot;.csv&quot;;
-        emitTask(npUrl, npFn, &quot;NP&quot;, l.code, fmtUtcDateIso(npFromMs) + &quot; 00:00:00&quot;, fmtUtcDateIso(npToMs) + &quot; 23:00:00&quot;, &quot;Định kỳ&quot;);
+        var npUrl = "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=T2M,RH2M,PRECTOTCORR,WS10M&amp;community=RE&amp;latitude="
+                  + l.lat + "&amp;longitude=" + l.lon + "&amp;start=" + npFromC + "&amp;end=" + npToC + "&amp;format=CSV&amp;time-standard=UTC";
+        var npFn  = STAGING_DIR + "\\np\\inbox\\np_" + l.code + "_" + npFromC + "_" + npToC + "_" + runStamp + ".csv";
+        emitTask(npUrl, npFn, "NP", l.code, fmtUtcDateIso(npFromMs) + " 00:00:00", fmtUtcDateIso(npToMs) + " 23:00:00", "Định kỳ");
     }
-} else if (mode == &quot;HISTORY&quot;) {
+} else if (mode == "HISTORY") {
     var yestMs = nowMs - 24 * 3600 * 1000;
     var yestIso = String(fmtUtcDateIso(yestMs));
     var yestYear = parseInt(yestIso.substring(0, 4), 10);
@@ -309,63 +390,65 @@ if (mode == &quot;AWC&quot;) {
 
     for (var yr = startYear; yr &lt;= endYear; yr++) {
         if (yr &gt; yestYear) continue;
-        var sIso = yr + &quot;-01-01&quot;;
-        var eIso = (yr &lt; yestYear) ? (yr + &quot;-12-31&quot;) : yestIso;
-        var sComp = sIso.replace(/-/g, &quot;&quot;);
-        var eComp = eIso.replace(/-/g, &quot;&quot;);
+        var sIso = yr + "-01-01";
+        var eIso = (yr &lt; yestYear) ? (yr + "-12-31") : yestIso;
+        var sComp = sIso.replace(/-/g, "");
+        var eComp = eIso.replace(/-/g, "");
 
         // 1. OM archive (capped at now - 6 days because ERA5 lags ~5 days)
         var omEndIso = (eIso &gt; archiveMaxIso) ? archiveMaxIso : eIso;
         if (omEndIso &gt;= sIso) {
-            var omEndComp = omEndIso.replace(/-/g, &quot;&quot;);
+            var omEndComp = omEndIso.replace(/-/g, "");
             for (var i = 0; i &lt; locs.length; i++) {
                 var l = locs[i];
-                var omUrl = &quot;https://archive-api.open-meteo.com/v1/archive?latitude=&quot; + l.lat + &quot;&amp;longitude=&quot; + l.lon
-                          + &quot;&amp;start_date=&quot; + sIso + &quot;&amp;end_date=&quot; + omEndIso
-                          + &quot;&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;timezone=UTC&quot;;
-                var omFn  = &quot;C:\\staging\\om\\inbox\\om_&quot; + l.code + &quot;_&quot; + sComp + &quot;_&quot; + omEndComp + &quot;_&quot; + runStamp + &quot;.json&quot;;
-                emitTask(omUrl, omFn, &quot;OM&quot;, l.code, sIso + &quot; 00:00:00&quot;, omEndIso + &quot; 23:00:00&quot;, &quot;Lịch sử&quot;);
+                var omUrl = "https://archive-api.open-meteo.com/v1/archive?latitude=" + l.lat + "&amp;longitude=" + l.lon
+                          + "&amp;start_date=" + sIso + "&amp;end_date=" + omEndIso
+                          + "&amp;hourly=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&amp;timezone=UTC";
+                var omFn  = STAGING_DIR + "\\om\\inbox\\om_" + l.code + "_" + sComp + "_" + omEndComp + "_" + runStamp + ".json";
+                emitTask(omUrl, omFn, "OM", l.code, sIso + " 00:00:00", omEndIso + " 23:00:00", "Lịch sử");
             }
         }
 
         // 2. NASA POWER history
         for (var i = 0; i &lt; locs.length; i++) {
             var l = locs[i];
-            var npUrl = &quot;https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=T2M,RH2M,PRECTOTCORR,WS10M&amp;community=RE&amp;latitude=&quot;
-                      + l.lat + &quot;&amp;longitude=&quot; + l.lon + &quot;&amp;start=&quot; + sComp + &quot;&amp;end=&quot; + eComp + &quot;&amp;format=CSV&amp;time-standard=UTC&quot;;
-            var npFn  = &quot;C:\\staging\\np\\inbox\\np_&quot; + l.code + &quot;_&quot; + sComp + &quot;_&quot; + eComp + &quot;_&quot; + runStamp + &quot;.csv&quot;;
-            emitTask(npUrl, npFn, &quot;NP&quot;, l.code, sIso + &quot; 00:00:00&quot;, eIso + &quot; 23:00:00&quot;, &quot;Lịch sử&quot;);
+            var npUrl = "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=T2M,RH2M,PRECTOTCORR,WS10M&amp;community=RE&amp;latitude="
+                      + l.lat + "&amp;longitude=" + l.lon + "&amp;start=" + sComp + "&amp;end=" + eComp + "&amp;format=CSV&amp;time-standard=UTC";
+            var npFn  = STAGING_DIR + "\\np\\inbox\\np_" + l.code + "_" + sComp + "_" + eComp + "_" + runStamp + ".csv";
+            emitTask(npUrl, npFn, "NP", l.code, sIso + " 00:00:00", eIso + " 23:00:00", "Lịch sử");
         }
 
         // 3. IEM METAR history (per station; day2 is exclusive in IEM asos.py, so add 1 day)
         var stations = getStationsUnique();
-        var ePlus1Iso = String(fmtUtcDateIso(parseIsoUtcMillis(eIso + &quot;T00:00:00&quot;) + 24 * 3600 * 1000));
-        var ep = ePlus1Iso.split(&quot;-&quot;);
+        var ePlus1Iso = String(fmtUtcDateIso(parseIsoUtcMillis(eIso + "T00:00:00") + 24 * 3600 * 1000));
+        var ep = ePlus1Iso.split("-");
         var y2 = parseInt(ep[0], 10);
         var m2 = parseInt(ep[1], 10);
         var d2 = parseInt(ep[2], 10);
         for (var i = 0; i &lt; stations.length; i++) {
             var icao = stations[i];
-            var iemUrl = &quot;https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=&quot; + icao
-                       + &quot;&amp;data=tmpf&amp;data=dwpf&amp;data=relh&amp;data=sknt&amp;data=p01m&amp;data=metar&quot;
-                       + &quot;&amp;year1=&quot; + yr + &quot;&amp;month1=1&amp;day1=1&amp;year2=&quot; + y2 + &quot;&amp;month2=&quot; + m2 + &quot;&amp;day2=&quot; + d2
-                       + &quot;&amp;tz=Etc/UTC&amp;format=onlycomma&amp;latlon=no&amp;missing=M&amp;trace=T&quot;;
-            var iemFn  = &quot;C:\\staging\\iem\\inbox\\iem_&quot; + icao + &quot;_&quot; + sComp + &quot;_&quot; + eComp + &quot;_&quot; + runStamp + &quot;.csv&quot;;
-            emitTask(iemUrl, iemFn, &quot;IEM&quot;, icao, sIso + &quot; 00:00:00&quot;, eIso + &quot; 23:00:00&quot;, &quot;Lịch sử&quot;);
+            var iemUrl = "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=" + icao
+                       + "&amp;data=tmpf&amp;data=dwpf&amp;data=relh&amp;data=sknt&amp;data=p01m&amp;data=metar"
+                       + "&amp;year1=" + yr + "&amp;month1=1&amp;day1=1&amp;year2=" + y2 + "&amp;month2=" + m2 + "&amp;day2=" + d2
+                       + "&amp;tz=Etc/UTC&amp;format=onlycomma&amp;latlon=no&amp;missing=M&amp;trace=T";
+            var iemFn  = STAGING_DIR + "\\iem\\inbox\\iem_" + icao + "_" + sComp + "_" + eComp + "_" + runStamp + ".csv";
+            emitTask(iemUrl, iemFn, "IEM", icao, sIso + " 00:00:00", eIso + " 23:00:00", "Lịch sử");
         }
     }
-} else if (mode == &quot;REF&quot;) {
+} else if (mode == "REF") {
     var todayComp = String(fmtUtcDateCompact(nowMs));
-    var tsSql = String(fmtUtcDateIso(nowMs)) + &quot; 00:00:00&quot;;
-    emitTask(&quot;https://provinces.open-api.vn/api/v1/p/&quot;, &quot;C:\\staging\\danhmuc\\inbox\\dm_v1_&quot; + todayComp + &quot;_&quot; + runStamp + &quot;.json&quot;, &quot;DM&quot;, &quot;V1&quot;, tsSql, tsSql, &quot;Định kỳ&quot;);
-    emitTask(&quot;https://provinces.open-api.vn/api/v2/p/&quot;, &quot;C:\\staging\\danhmuc\\inbox\\dm_v2_&quot; + todayComp + &quot;_&quot; + runStamp + &quot;.json&quot;, &quot;DM&quot;, &quot;V2&quot;, tsSql, tsSql, &quot;Định kỳ&quot;);
-    // Also fetch depth=3 for candidate v1 province codes (1 Ha Noi, 27 Bac Ninh, 26 Vinh Phuc, 30 Hai Duong)
-    var v1Codes = [1, 27, 26, 30];
+    var tsSql = String(fmtUtcDateIso(nowMs)) + " 00:00:00";
+    emitTask("https://provinces.open-api.vn/api/v1/p/", STAGING_DIR + "\\danhmuc\\inbox\\dm_v1_" + todayComp + "_" + runStamp + ".json", "DM", "V1", tsSql, tsSql, "Định kỳ");
+    emitTask("https://provinces.open-api.vn/api/v2/p/", STAGING_DIR + "\\danhmuc\\inbox\\dm_v2_" + todayComp + "_" + runStamp + ".json", "DM", "V2", tsSql, tsSql, "Định kỳ");
+} else if (mode == "REF_DEPTH3") {
+    var todayComp = String(fmtUtcDateCompact(nowMs));
+    var tsSql = String(fmtUtcDateIso(nowMs)) + " 00:00:00";
+    var v1Codes = resolveV1CodesFromConfig();
     for (var i = 0; i &lt; v1Codes.length; i++) {
         var c = v1Codes[i];
-        emitTask(&quot;https://provinces.open-api.vn/api/v1/p/&quot; + c + &quot;?depth=3&quot;,
-                 &quot;C:\\staging\\danhmuc\\inbox\\dm_v1p&quot; + c + &quot;_&quot; + todayComp + &quot;_&quot; + runStamp + &quot;.json&quot;,
-                 &quot;DM&quot;, &quot;V1P&quot; + c, tsSql, tsSql, &quot;Định kỳ&quot;);
+        emitTask("https://provinces.open-api.vn/api/v1/p/" + c + "?depth=3",
+                 STAGING_DIR + "\\danhmuc\\inbox\\dm_v1p" + c + "_" + todayComp + "_" + runStamp + ".json",
+                 "DM", "V1P" + c, tsSql, tsSql, "Định kỳ");
     }
 }
 
@@ -431,24 +514,24 @@ trans_Status = SKIP_TRANSFORMATION;
         <replace>N</replace>
       </field>
     </fields>
-    <cluster_schema/>
-    <remotesteps><input/><output/></remotesteps>
+    <cluster_schema />
+    <remotesteps><input /><output /></remotesteps>
     <GUI><xloc>300</xloc><yloc>120</yloc><draw>Y</draw></GUI>
   </step>
   <step>
     <name>Copy rows to result</name>
     <type>RowsToResult</type>
-    <description/>
+    <description />
     <distribute>Y</distribute>
-    <custom_distribution/>
+    <custom_distribution />
     <copies>1</copies>
-    <partitioning><method>none</method><schema_name/></partitioning>
-    <cluster_schema/>
-    <remotesteps><input/><output/></remotesteps>
+    <partitioning><method>none</method><schema_name /></partitioning>
+    <cluster_schema />
+    <remotesteps><input /><output /></remotesteps>
     <GUI><xloc>520</xloc><yloc>120</yloc><draw>Y</draw></GUI>
   </step>
-  <step_error_handling/>
-  <slave-step-copy-partition-distribution/>
+  <step_error_handling />
+  <slave-step-copy-partition-distribution />
   <slave_transformation>N</slave_transformation>
-  <attributes/>
+  <attributes />
 </transformation>

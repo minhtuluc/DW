@@ -40,7 +40,10 @@ SELECT
     )                                                     AS LuyKeNam_VND,
     f.Status                                              AS TrangThai,
     f.BatchId_DD                                          AS MaLoNap,
-    f.UpdatedAt                                           AS CapNhatLucUtc
+    f.UpdatedAt                                           AS CapNhatLucUtc,
+    c.EffectiveDate                                       AS HopDongHieuLucTu,
+    c.ExpiryDate                                          AS HopDongHieuLucDen,
+    c.IsCurrent                                           AS HopDongHienHanh
 FROM core.FactPayoutEvent f
 INNER JOIN core.DimContract c           ON f.ContractKey       = c.ContractKey
 INNER JOIN core.DimLocation l           ON f.LocationKey       = l.LocationKey
@@ -293,8 +296,10 @@ WITH WeatherByDay AS (
         d.YearNumber,
         d.DateKey,
         l.LocationCode,
-        MAX(l.LocationName)                               AS LocationName,
-        MAX(l.ProvinceName)                               AS ProvinceName,
+        MAX(CASE WHEN l.IsCurrent = 1 THEN l.LocationName END) AS LocationNameCurr,
+        MAX(l.LocationName)                                    AS LocationNameAny,
+        MAX(CASE WHEN l.IsCurrent = 1 THEN l.ProvinceName END) AS ProvinceNameCurr,
+        MAX(l.ProvinceName)                                    AS ProvinceNameAny,
         MAX(CASE WHEN s.SourceCode = N'OM' THEN f.Precip_mm END) AS PrecipOM,
         MAX(CASE
                 WHEN l.IsStationRepresentative = 1 AND s.SourceCode = N'METAR' THEN f.Tmax_C
@@ -312,8 +317,8 @@ WeatherYearAgg AS (
     SELECT
         YearNumber,
         LocationCode,
-        MAX(LocationName)                                 AS LocationName,
-        MAX(ProvinceName)                                 AS ProvinceName,
+        COALESCE(MAX(LocationNameCurr), MAX(LocationNameAny)) AS LocationName,
+        COALESCE(MAX(ProvinceNameCurr), MAX(ProvinceNameAny)) AS ProvinceName,
         SUM(CASE WHEN PrecipOM > 50.0  THEN 1 ELSE 0 END) AS SoNgayMuaTren50mm,
         SUM(CASE WHEN PrecipOM > 100.0 THEN 1 ELSE 0 END) AS SoNgayMuaTren100mm,
         SUM(CASE WHEN COALESCE(TmaxMetarRep, TmaxOM) >= 35.0 THEN 1 ELSE 0 END) AS SoNgayTmaxTu35C,
@@ -427,7 +432,9 @@ SELECT
     TongMuaOM_mm,
     MuaTB5NamTruoc_mm,
     TongMuaOM_mm - MuaTB5NamTruoc_mm                      AS ChenhLechMua_mm
-FROM Baseline5Y;
+FROM Baseline5Y
+-- Chi giu cac thang da du so lieu trong thang (quy tac Muc 2 de bai)
+WHERE SoNgayCoTmax >= DAY(EOMONTH(DATEFROMPARTS(YearNumber, MonthNumber, 1)));
 GO
 
 -- 7. mart.vw_ChatLuongDuLieu
@@ -447,7 +454,8 @@ WITH HourlyByDay AS (
         s.SourceCode                                      AS MaNguon,
         s.SourceName                                      AS TenNguon,
         COUNT(f.Temperature_C)                            AS SoGioCoNhietDo,
-        MAX(f.ObservationUtc)                             AS GioMoiNhatUtc,
+        -- Chi tinh gio moi nhat co gia tri do that (bo qua gio -999/NULL cua NASA POWER)
+        MAX(CASE WHEN f.Temperature_C IS NOT NULL OR f.Precip_mm IS NOT NULL THEN f.ObservationUtc END) AS GioMoiNhatUtc,
         MAX(f.BatchId_DD)                                 AS BatchIdMoiNhat,
         MAX(dl.FullDate)                                  AS NgayNapMoiNhat
     FROM core.FactWeatherHourly f
@@ -474,7 +482,7 @@ SELECT
     CAST(h.SoGioCoNhietDo * 100.0 / 24.0 AS DECIMAL(5,2)) AS TyLeDayDuNgay_Pct,
     CASE WHEN h.SoGioCoNhietDo >= 24 THEN 1 ELSE 0 END    AS DaDu24Gio,
     h.GioMoiNhatUtc,
-    DATEDIFF(HOUR, h.GioMoiNhatUtc, SYSUTCDATETIME())     AS DoTreGioSoVoiHienTai,
+    CASE WHEN h.GioMoiNhatUtc IS NULL THEN NULL ELSE DATEDIFF(HOUR, h.GioMoiNhatUtc, SYSUTCDATETIME()) END AS DoTreGioSoVoiHienTai,
     h.NgayNapMoiNhat,
     h.BatchIdMoiNhat,
     b.JobName                                             AS TenJobLoNap,

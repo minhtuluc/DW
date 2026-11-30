@@ -421,14 +421,16 @@
     </entry>
     <entry>
       <name>Abort on Error</name>
-      <description>JavaScript</description>
-      <type>EVAL</type>
-      <script>false;</script>
+      <description>Abort job with non-zero exit code on ETL2 failure</description>
+      <type>ABORT</type>
+      <attributes />
+      <message>J_LOAD_CORE failed before commit; batch marked FAILED and files kept in inbox.</message>
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
       <xloc>720</xloc>
       <yloc>390</yloc>
+      <attributes_kjc />
     </entry>
     <entry>
       <name>Success</name>
