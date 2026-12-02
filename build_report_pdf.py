@@ -6,13 +6,15 @@ nhung truc tiep 5 anh PNG trong Nhom_HN/05_dashboard/ va dong bo 100% voi ma ngu
 import base64
 import html
 import os
+import shutil
 import subprocess
+import tempfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 NHOM_DIR = os.path.join(ROOT, "Nhom_HN")
 DASH_DIR = os.path.join(NHOM_DIR, "05_dashboard")
 OUT_PDF = os.path.join(NHOM_DIR, "01_baocao.pdf")
-TMP_HTML = os.path.join(ROOT, "_tmp_baocao.html")
+TMP_HTML = os.path.join(tempfile.gettempdir(), "pjico_baocao.html")
 
 
 def b64_img(filename):
@@ -49,13 +51,13 @@ MATRIX_ROWS = [
     (13, "Mô hình chiều", "Fact, Dimension, star schema (84–111)", "Bắt buộc", "Sơ đồ ERD Chương 4: 3 Fact chính + 1 Fact điểm cộng + 7 Dim trên PJICO_DWH."),
     (14, "Mô hình chiều", "Snowflake schema (112–116)", "Bắt buộc", "Chương 4: DimLocation giữ phẳng Điểm → Tỉnh → Vùng; giải thích lý do không snowflake."),
     (15, "Mô hình chiều", "Additivity (117–126)", "Bắt buộc", "Chương 4: Bảng phân loại từng độ đo (Precip_mm semi theo nguồn/không cộng giữa 4 điểm, Temperature_C non-additive, PayoutAmount additive)."),
-    (16, "Mô hình chiều", "NULL trong Fact (127–131)", "Bắt buộc", "Chương 4: Độ đo thiếu để NULL; bảng thực đo AVG(Temperature_C) giữ NULL vs thay 0 trên OM/METAR/NP (620.234 dòng)."),
+    (16, "Mô hình chiều", "NULL trong Fact (127–131)", "Bắt buộc", "Chương 4: Độ đo thiếu để NULL; bảng thực đo AVG(Temperature_C) giữ NULL vs thay 0 trên OM/METAR/NP (621.964 dòng)."),
     (17, "Mô hình chiều", "Fact lũy kế YTD (132–133)", "Bắt buộc", "05_mart_views.sql (mart.vw_ChiTra): LuyKeNam_VND tính động bằng SUM() OVER (PARTITION BY ContractNo_DD, YearNumber ...)."),
     (18, "Mô hình chiều", "Transactional fact (134–136)", "Nâng cao (Tùy chọn)", "Nhóm chọn thực hiện #22 (FactContractCoverage); dữ liệu XML thô C:\\staging\\awc\\ sẵn sàng mở rộng FactMetarReport."),
-    (19, "Mô hình chiều", "Periodic snapshot fact (137–139)", "Bắt buộc", "FactWeatherHourly (620.234 dòng) và FactWeatherDaily (25.872 dòng)."),
+    (19, "Mô hình chiều", "Periodic snapshot fact (137–139)", "Bắt buộc", "FactWeatherHourly (621.964 dòng) và FactWeatherDaily (25.944 dòng)."),
     (20, "Mô hình chiều", "Accumulating snapshot fact (140–142)", "Bắt buộc", "FactPayoutEvent (80 dòng) cập nhật EventEndDateKey, ClosedDateKey, EventDays, PayoutRate, Status theo tiến trình đợt nắng nóng."),
     (21, "Mô hình chiều", "4 bước thiết kế Fact (151–154, 164–173)", "Bắt buộc", "Chương 4: Trình bày tường minh 4 bước (Quy trình → Grain → Dim → Fact) cho cả 4 bảng Fact."),
-    (22, "Mô hình chiều", "Factless fact (155–158)", "Nâng cao (+5đ)", "core.FactContractCoverage (24.751 dòng) + truy vấn Chương 4 tìm hợp đồng hiệu lực nhưng chưa từng chi trả (PJ-HN-0005/07/09/11)."),
+    (22, "Mô hình chiều", "Factless fact (155–158)", "Nâng cao (+5đ)", "core.FactContractCoverage (24.825 dòng) + truy vấn Chương 4 tìm hợp đồng hiệu lực nhưng chưa từng chi trả (PJ-HN-0005/07/09/11)."),
     (23, "Mô hình chiều", "Natural key, surrogate key (159–163)", "Bắt buộc", "Surrogate INT cho mọi Dim trừ DateKey; Chương 2 bảng 3 hiện tượng mã tỉnh v1/v2 tự phát hiện."),
     (24, "Dimension", "Date dimension (179–182)", "Bắt buộc", "02_dim.sql: DimDate 4.019 dòng (2020–2030 + 19000101), thứ tiếng Việt, Tết/30-4/1-5/2-9."),
     (25, "Dimension", "NULL trong Dimension (183–189)", "Bắt buộc", "Mỗi Dim có dòng -1 'Không xác định' (DimDate: 19000101), 0 FK NULL; PayoutTierKey=-1 cho 32 dòng Cần thẩm định."),
@@ -153,21 +155,21 @@ def build_html():
   <tr><th style="width:26%;">Hạng mục</th><th>Thông tin thực hiện thực tế</th></tr>
   <tr><td><b>Cơ sở dữ liệu Core</b></td><td>SQL Server Express (<code>localhost\\SQLEXPRESS</code>) — Database <code>PJICO_DWH</code> (schemas: <code>core</code>, <code>etl</code>, <code>mart</code>)</td></tr>
   <tr><td><b>Công cụ ETL</b></td><td>Pentaho Data Integration 9.4 CE (<code>pdi-ce-9.4.0.0-343</code>) trên JDK 17 + JDBC Driver (Windows Integrated Auth)</td></tr>
-  <tr><td><b>Giai đoạn dữ liệu thật</b></td><td>01/01/2021 – 26/11/2026 (<b>620.234</b> dòng theo giờ, <b>25.872</b> dòng theo ngày)</td></tr>
+  <tr><td><b>Giai đoạn dữ liệu thật</b></td><td>01/01/2021 – 02/12/2026 (<b>621.964</b> dòng theo giờ, <b>25.944</b> dòng theo ngày)</td></tr>
   <tr><td><b>4 điểm quan trắc</b></td><td><code>HN-01</code> Hà Nội (Hoàn Kiếm), <code>HN-02</code> Bắc Ninh, <code>HN-03</code> Vĩnh Yên, <code>HN-04</code> Hải Dương</td></tr>
   <tr><td><b>Dashboard &amp; OLAP</b></td><td>Excel kết nối trực tiếp OLEDB (<code>MSOLEDBSQL</code>) chỉ đọc từ 8 View <code>mart.vw_*</code> + Native PivotTable &amp; 3 Slicers</td></tr>
-  <tr><td><b>Điểm cộng (+5đ)</b></td><td>Factless Fact <code>core.FactContractCoverage</code> (24.751 dòng) phân tích hợp đồng còn hiệu lực nhưng chưa phát sinh chi trả</td></tr>
+  <tr><td><b>Điểm cộng (+5đ)</b></td><td>Factless Fact <code>core.FactContractCoverage</code> (24.825 dòng) phân tích hợp đồng còn hiệu lực nhưng chưa phát sinh chi trả</td></tr>
 </table>
 
 <div class="kpi-grid">
-  <div class="kpi"><div class="val">620.234</div><div class="lbl">Dòng FactWeatherHourly</div></div>
-  <div class="kpi"><div class="val">25.872</div><div class="lbl">Dòng FactWeatherDaily</div></div>
+  <div class="kpi"><div class="val">621.964</div><div class="lbl">Dòng FactWeatherHourly</div></div>
+  <div class="kpi"><div class="val">25.944</div><div class="lbl">Dòng FactWeatherDaily</div></div>
   <div class="kpi"><div class="val">48 chi / 32 TĐ</div><div class="lbl">Sự kiện FactPayoutEvent (80 dòng)</div></div>
   <div class="kpi"><div class="val">1.796.000.000 đ</div><div class="lbl">Tổng chi trả giả lập (2021–2026)</div></div>
 </div>
 
 <div class="note-box">
-  <b>Tuyên bố nguồn dữ liệu &amp; bản quyền:</b> Dữ liệu thời tiết trong kho là dữ liệu quan trắc và tái phân tích thật giai đoạn 01/01/2021–26/11/2026 từ:
+  <b>Tuyên bố nguồn dữ liệu &amp; bản quyền:</b> Dữ liệu thời tiết trong kho là dữ liệu quan trắc và tái phân tích thật giai đoạn 01/01/2021–02/12/2026 từ:
   (1) <b>Open-Meteo</b> (<code>api.open-meteo.com</code> &amp; <code>archive-api.open-meteo.com</code> — ghi nguồn theo giấy phép mở <b>CC BY 4.0</b>);
   (2) <b>AviationWeather.gov (AWC)</b> METAR XML API &amp; <b>Iowa Environmental Mesonet (IEM)</b> ASOS METAR CSV;
   (3) <b>NASA POWER API</b> (vệ tinh MERRA-2 theo giờ);
@@ -334,18 +336,18 @@ def build_html():
   <tr><td><code>Temperature_C, Dewpoint_C, Humidity_Pct, WindSpeed_ms, Tmax/Tmin/Tavg, PayoutRate</code></td><td><code>Weather* / Payout</code></td><td><b>Non-additive</b></td><td>Chỉ số cường độ/tỷ lệ không cộng được; chỉ dùng <code>AVG, MIN, MAX</code>.</td></tr>
 </table>
 
-<p><b>NULL trong Fact (Dòng 16):</b> Giá trị thiếu (<code>-999</code> ở NP, <code>M</code> ở IEM, không đo mưa ở METAR) được lưu là <code>NULL</code>. Thực đo trên <b>620.234 dòng</b> của <code>core.FactWeatherHourly</code>: <code>METAR</code> (206.568 dòng, 8 NULL): <code>AVG = 24,9715 °C</code> vs thay 0 = <code>24,9705 °C</code>; <code>NP</code> (206.882 dòng, 96 NULL): <code>AVG = 23,8027 °C</code> vs thay 0 = <code>23,7916 °C</code> (lệch <code>0,0110 °C</code>); <code>OM</code> (206.784 dòng, 0 NULL): <code>24,3230 °C</code>.</p>
+<p><b>NULL trong Fact (Dòng 16):</b> Giá trị thiếu (<code>-999</code> ở NP, <code>M</code> ở IEM, không đo mưa ở METAR) được lưu là <code>NULL</code>. Thực đo trên <b>621.964 dòng</b> của <code>core.FactWeatherHourly</code>: <code>METAR</code> (207.148 dòng, 8 NULL): <code>AVG = 24,9622 °C</code> vs thay 0 = <code>24,9612 °C</code>; <code>NP</code> (207.456 dòng, 96 NULL): <code>AVG = 23,7905 °C</code> vs thay 0 = <code>23,7795 °C</code> (lệch <code>0,0110 °C</code>); <code>OM</code> (207.360 dòng, 0 NULL): <code>24,3129 °C</code>.</p>
 <p><b>NULL trong Dimension (Dòng 25):</b> Mọi FK trong Fact đều khai báo <code>NOT NULL</code>, mỗi Dim có dòng mặc định <code>-1</code> (<code>DimDate</code> dùng <code>19000101</code>). Trên dữ liệu thật, <code>FactWeatherHourly</code> &amp; <code>FactWeatherDaily</code> có 0 dòng FK = -1; riêng <code>FactPayoutEvent</code> dùng chủ đích <code>PayoutTierKey = -1</code> cho 32 sự kiện <i>Cần thẩm định</i> và <code>ClosedDateKey = 19000101</code> cho sự kiện chưa đóng.</p>
 
 <h3>4.3. Vì sao không Snowflake (Dòng 14), Quản trị SCD 0/1/2/3 (Dòng 31–35) &amp; Factless Fact (+5đ)</h3>
-<p><b>Không Snowflake <code>DimLocation</code>:</b> Giữ phẳng <code>Điểm &rarr; Tỉnh &rarr; Vùng</code> trên 9 dòng (1 dòng <code>-1</code> + 4 điểm &times; 2 phiên bản v1/v2) giúp giảm 2–3 phép JOIN khi phân tích 620k+ dòng thời tiết và đơn giản hóa việc tra cứu lịch sử trước/sau sáp nhập 01/07/2025.</p>
+<p><b>Không Snowflake <code>DimLocation</code>:</b> Giữ phẳng <code>Điểm &rarr; Tỉnh &rarr; Vùng</code> trên 9 dòng (1 dòng <code>-1</code> + 4 điểm &times; 2 phiên bản v1/v2) giúp giảm 2–3 phép JOIN khi phân tích 621k+ dòng thời tiết và đơn giản hóa việc tra cứu lịch sử trước/sau sáp nhập 01/07/2025.</p>
 <table>
   <tr><th>Bảng Dim</th><th>SCD Type 0</th><th>SCD Type 1</th><th>SCD Type 2</th><th>SCD Type 3</th></tr>
   <tr><td><code>DimDate, DimHour, DimSource</code></td><td>Toàn bộ cột</td><td>—</td><td>—</td><td>—</td></tr>
   <tr><td><code>DimLocation</code></td><td><code>LocationCode, Lat, Long, StationIcao</code></td><td><code>LocationName</code>, khoảng cách</td><td><code>ProvinceCode, ProvinceName, DivisionType, CatalogVersion, EffectiveDate, ExpiryDate, IsCurrent</code></td><td><code>ProvinceCodePrev, ProvinceNamePrev</code></td></tr>
   <tr><td><code>DimContract</code></td><td><code>ContractNo, LocationCode, ProductCode</code></td><td><code>CustomerName</code></td><td><code>SumInsured_VND, PolicyStartDate, PolicyEndDate, EffectiveDate, ExpiryDate, IsCurrent</code></td><td>—</td></tr>
 </table>
-<p><b>Junk Dimension (<code>DimDataFlag</code> — Dòng 29):</b> Từ 3&times;3&times;3 = 27 tổ hợp lý thuyết, bảng chỉ sinh đúng <b>7 dòng</b> có thật trong dữ liệu (1 dòng <code>-1</code> + 6 tổ hợp thực tế). <b>Factless Fact <code>FactContractCoverage</code> (Dòng 22, +5đ):</b> Lưu 24.751 dòng (<code>DateKey &times; ContractKey &times; LocationKey</code>), cho phép tìm ngay các hợp đồng đóng phí đầy đủ nhưng chưa từng chi trả (như <code>PJ-HN-0005</code>: 2.156 ngày, <code>PJ-HN-0007</code>: 1.671 ngày, <code>PJ-HN-0009</code>: 2.156 ngày, <code>PJ-HN-0011</code>: 1.061 ngày — 0 đ chi trả).</p>
+<p><b>Junk Dimension (<code>DimDataFlag</code> — Dòng 29):</b> Từ 3&times;3&times;3 = 27 tổ hợp lý thuyết, bảng chỉ sinh đúng <b>7 dòng</b> có thật trong dữ liệu (1 dòng <code>-1</code> + 6 tổ hợp thực tế). <b>Factless Fact <code>FactContractCoverage</code> (Dòng 22, +5đ):</b> Lưu 24.825 dòng (<code>DateKey &times; ContractKey &times; LocationKey</code>), cho phép tìm ngay các hợp đồng đóng phí đầy đủ nhưng chưa từng chi trả (như <code>PJ-HN-0005</code>: 2.162 ngày, <code>PJ-HN-0007</code>: 1.677 ngày, <code>PJ-HN-0009</code>: 2.162 ngày, <code>PJ-HN-0011</code>: 1.067 ngày — 0 đ chi trả).</p>
 
 <!-- CHAPTER 5 -->
 <div class="pb"></div>
@@ -382,15 +384,15 @@ def build_html():
 
 <table>
   <tr><th>Mã</th><th>Kịch bản kiểm thử</th><th>Cơ chế xác minh &amp; kết quả thực tế (<code>test_evidence.txt</code> &amp; bản vá chuẩn hóa)</th></tr>
-  <tr><td class="c"><b>TC01</b></td><td>Chạy lại ngay (<code>J_MAIN</code> 2 lần)</td><td>Lần 2: <code>RowsRead=480, Inserted=0, Updated=0, Skipped=480</code>; 4 câu kiểm tra = 0; dấu vân tay giữ nguyên.</td></tr>
+  <tr><td class="c"><b>TC01</b></td><td>Chạy lại ngay (<code>J_MAIN</code> 2 lần)</td><td>Lần 2 (Batch 32): <code>RowsRead=488, Inserted=0, Updated=0, Skipped=488</code>; 5 câu kiểm tra (gồm 4b) = 0; dấu vân tay giữ nguyên (<code>-670712848</code>).</td></tr>
   <tr><td class="c"><b>TC02</b></td><td>Tệp trùng nội dung đổi tên</td><td>Copy đổi tên <code>om_HN-01_TC02_renamed.json</code>: ghi <code>DUPLICATE</code> trong <code>etl.FileLog</code>, chuyển sang <code>duplicate\\</code>, Core không đổi.</td></tr>
-  <tr><td class="c"><b>TC03</b></td><td>Cửa sổ chồng lấn</td><td>Batch 6: <code>RowsRead=288, Inserted=0, Skipped=288</code>; kiểm tra trùng grain = 0.</td></tr>
-  <tr><td class="c"><b>TC04</b></td><td>Dữ liệu về muộn (NP <code>-999</code> &rarr; số liệu)</td><td>Lần đầu giờ <code>2026-11-26 08:00/09:00Z</code> là <code>NULL</code>; sau khi nạp file có số liệu (<code>21.50°C / 20.80°C</code>), <code>RowsUpdated=2</code> và tự tính lại <code>FactWeatherDaily</code>.</td></tr>
-  <tr><td class="c"><b>TC05</b></td><td>Không ghi đè bằng NULL</td><td>Nạp file NP chứa <code>-999</code> cho <code>2026-11-20 00:00/01:00Z</code> đã có <code>15,68°C / 15,37°C</code>: <code>RowsUpdated=0, Skipped=2</code>, giữ nguyên giá trị cũ.</td></tr>
-  <tr><td class="c"><b>TC06</b></td><td>Bản tin sửa COR</td><td>Tệp <code>awc_..._TC06_cor.xml</code> chứa bản gốc <code>23°C</code> và bản <code>COR 24°C</code> (<code>2026-11-26 08:00Z</code>): giữ 1 dòng <code>24,00°C</code>, <code>ReportType = N'Sửa – COR'</code>, được khóa bảo vệ không cho bản <code>Gốc</code> đến sau ghi đè ngược.</td></tr>
-  <tr><td class="c"><b>TC07</b></td><td>Lịch sử chồng lên định kỳ</td><td>Lưu <code>Channel</code> ngay trong <code>etl.FileLog</code> kết hợp nhận diện tên tệp nên ngay cả cửa sổ lịch sử &le; 45 ngày cũng không ghi đè kênh <code>Định kỳ</code> (Batch 11: <code>RowsSkipped=1</code>, giữ nguyên <code>19,90°C</code>).</td></tr>
+  <tr><td class="c"><b>TC03</b></td><td>Cửa sổ chồng lấn</td><td>Batch 24: <code>RowsRead=1.152, Inserted=0, Skipped=1.152</code>; kiểm tra trùng grain = 0.</td></tr>
+  <tr><td class="c"><b>TC04</b></td><td>Dữ liệu về muộn (NP <code>-999</code> &rarr; số liệu)</td><td>Lần đầu (Batch 25) giờ <code>2026-11-26 08:00/09:00Z</code> là <code>NULL</code>; sau khi nạp file có số liệu (Batch 26: <code>21,50°C / 20,80°C</code>), <code>RowsUpdated=2</code> và tự tính lại <code>FactWeatherDaily</code>.</td></tr>
+  <tr><td class="c"><b>TC05</b></td><td>Không ghi đè bằng NULL</td><td>Nạp file NP chứa <code>-999</code> cho <code>2026-11-20 00:00/01:00Z</code> đã có <code>14,94°C / 15,15°C</code>: Batch 27 (<code>RowsUpdated=0, Skipped=2</code>), giữ nguyên giá trị cũ.</td></tr>
+  <tr><td class="c"><b>TC06</b></td><td>Bản tin sửa COR</td><td>Tệp <code>awc_..._TC06_cor.xml</code> (Batch 28) chứa bản gốc <code>23°C</code> và bản <code>COR 24°C</code> (<code>2026-11-26 08:00Z</code>): giữ 1 dòng <code>24,00°C</code>, <code>ReportType = N'Sửa – COR'</code>, được khóa bảo vệ không cho bản <code>Gốc</code> đến sau ghi đè ngược.</td></tr>
+  <tr><td class="c"><b>TC07</b></td><td>Lịch sử chồng lên định kỳ</td><td>Lưu <code>Channel</code> ngay trong <code>etl.FileLog</code> kết hợp nhận diện tên tệp nên ngay cả cửa sổ lịch sử &le; 45 ngày cũng không ghi đè kênh <code>Định kỳ</code> (Batch 29: <code>RowsSkipped=1</code>, giữ nguyên <code>20,00°C</code>).</td></tr>
   <tr><td class="c"><b>TC08</b></td><td>Lỗi giữa chừng &amp; khôi phục</td><td>Tắt SQL Server khi đang nạp: <code>J_LOAD_CORE</code> thoát mã khác 0 qua entry <code>ABORT</code>, file giữ ở <code>inbox\\</code>, watermark không đổi; bật SQL Server chạy lại: <code>usp_StartBatch</code> thu hồi batch cũ thành <code>FAILED</code> và nạp sạch với dấu vân tay khớp hệt trước lỗi.</td></tr>
-  <tr><td class="c"><b>TC09</b></td><td>Hợp đồng SĐBS (SCD Type 2)</td><td>Nạp SĐBS <code>PJ-HN-0002</code> (200M &rarr; 250M từ <code>2026-01-01</code>): sinh <code>ContractKey=19</code>; <code>usp_UpsertDimContract</code> tự gọi <code>usp_RecalculatePayouts</code> cập nhật tại chỗ sự kiện từ 2026 theo 250M (khớp <code>ContractNo_DD</code>), giữ nguyên sự kiện 2021–2024 ở 200M, 0 dòng chi trả kép.</td></tr>
+  <tr><td class="c"><b>TC09</b></td><td>Hợp đồng SĐBS (SCD Type 2)</td><td>Nạp SĐBS <code>PJ-HN-0002</code> (200M &rarr; 250M từ <code>2026-01-01</code>, Batch 30): sinh <code>ContractKey=20</code>; <code>usp_UpsertDimContract</code> tự gọi <code>usp_RecalculatePayouts</code> cập nhật tại chỗ 3 sự kiện từ 2026 theo 250M (<code>62,5M / 25M / 25M</code>, khớp <code>ContractNo_DD</code>), giữ nguyên 7 sự kiện 2021–2024 ở <code>ContractKey=3</code> (200M), 0 dòng chi trả kép.</td></tr>
   <tr><td class="c"><b>TC10</b></td><td>Không chi trả lặp (chạy 3 lần)</td><td>Mỗi hợp đồng giữ đúng 1 dòng/đợt nắng nóng; kiểm tra #4 theo cả <code>ContractKey</code> và <code>ContractNo_DD</code> = 0 dòng trùng.</td></tr>
   <tr><td class="c"><b>TC11</b></td><td>Danh mục tỉnh thay đổi</td><td>Nạp lại danh mục v2 &amp; <code>T_LOAD_DIM_LOCATION</code>: <code>DimLocation</code> giữ đúng 9 dòng, kiểm tra #3 = 0.</td></tr>
 </table>
@@ -400,7 +402,7 @@ def build_html():
 <h2>Chương 7. Hiệu năng Index &amp; Nonclustered Columnstore Index</h2>
 <p>Tệp <code>02_sql/06_index.sql</code> cài đặt đầy đủ 4 nhóm index trên <code>PJICO_DWH</code>: (1) Unique Index khóa grain (<code>UX_FactWeatherHourly_Grain</code>, <code>UX_FactWeatherDaily_Grain</code>, <code>UX_FactPayoutEvent_Grain</code>, <code>UX_FactPayoutEvent_ContractNoGrain</code>); (2) Filtered Unique Index bảo vệ SCD2 (<code>UX_DimLocation_Current</code>, <code>UX_DimContract_Current</code>); (3) B-tree Index hỗ trợ lọc (<code>LoadDateKey</code>, <code>BatchId_DD</code>, <code>ObservationUtc</code>); và (4) <code>NCCI_FactWeatherHourly</code> trên 11 cột khóa và độ đo.</p>
 <table>
-  <tr><th>Phương án thực thi (620.234 dòng <code>FactWeatherHourly</code>)</th><th>Logical Reads</th><th>CPU Time</th><th>Elapsed Time</th><th>Cơ chế Execution Plan (<code>benchmark_columnstore.txt</code>)</th></tr>
+  <tr><th>Phương án thực thi (620.234 dòng lúc đo <code>benchmark_columnstore.txt</code>)</th><th>Logical Reads</th><th>CPU Time</th><th>Elapsed Time</th><th>Cơ chế Execution Plan (<code>benchmark_columnstore.txt</code>)</th></tr>
   <tr><td>Rowstore (<code>OPTION (IGNORE_NONCLUSTERED_COLUMNSTORE_INDEX)</code>)</td><td>7.333 pages</td><td>1.031 ms</td><td>1.430 ms</td><td>Đọc toàn bộ hàng, Hash Aggregate kèm spill ra tempdb (Workfile 856 reads)</td></tr>
   <tr><td><b>Có Columnstore (<code>NCCI_FactWeatherHourly</code>)</b></td><td><b>4.946 pages (−32,6%)</b></td><td><b>359 ms (−65,2%)</b></td><td><b>364 ms (3,93×)</b></td><td>Columnstore Index Scan + Batch Mode execution, chỉ đọc đúng các segment cột truy vấn</td></tr>
 </table>
@@ -414,7 +416,7 @@ def build_html():
   <tr><td><code>vw_DotNangNong</code></td><td>Bồi thường, Định phí</td><td>1 đợt &ge; 3 ngày &times; điểm</td><td>Gaps-and-Islands bằng <code>DATEADD(DAY, -ROW_NUMBER(), Ngay)</code>; chọn <code>METAR</code> (&le; 50 km) hoặc <code>OM</code>.</td></tr>
   <tr><td><code>vw_SoSanhNguon</code></td><td>Pháp chế</td><td>1 ngày &times; 1 giờ &times; 1 điểm</td><td>Tính biên độ lệch MAX&minus;MIN 3 nguồn, cờ <code>VuotNguong3Do</code>, JOIN <code>etl.FileLog</code> truy vết tệp gốc.</td></tr>
   <tr><td><code>vw_ThongKeNam</code></td><td>Định phí</td><td>1 năm &times; 1 điểm</td><td>Drill-across chuẩn: tổng hợp riêng <code>WeatherYearAgg</code> và <code>PayoutYearAgg</code> qua Dim dùng chung rồi mới <code>FULL OUTER JOIN</code>.</td></tr>
-  <tr><td><code>vw_BatThuongThang</code></td><td>Định phí</td><td>1 tháng (đủ ngày) &times; năm &times; điểm</td><td><code>ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING</code> tính baseline 5 năm; tự loại tháng chưa đủ số ngày (Th11/2026).</td></tr>
+  <tr><td><code>vw_BatThuongThang</code></td><td>Định phí</td><td>1 tháng (đủ ngày) &times; năm &times; điểm</td><td><code>ROWS BETWEEN 5 PRECEDING AND 1 PRECEDING</code> tính baseline 5 năm; tự loại tháng chưa đủ số ngày (Th12/2026).</td></tr>
   <tr><td><code>vw_ChatLuongDuLieu</code></td><td>Dữ liệu</td><td>1 ngày &times; 1 điểm &times; 1 nguồn</td><td>Đếm <code>COUNT(Temperature_C)/24</code>, tính độ trễ từ giờ có giá trị khác <code>NULL</code> (không tính giờ <code>-999</code> của NP) &amp; ghép <code>etl.BatchLog</code>.</td></tr>
   <tr><td><code>vw_ThoiTietHienTai</code></td><td>Giám sát (ODS)</td><td>1 điểm &times; 1 nguồn (giờ mới nhất)</td><td><code>ROW_NUMBER()</code> giảm dần theo <code>DateKey, HourKey</code> trả thời tiết hiện tại.</td></tr>
 </table>
@@ -431,7 +433,7 @@ def build_html():
 <div class="pb"></div>
 <h3>8.2. Ảnh chụp 5 trang Dashboard Excel &amp; PivotTable OLAP</h3>
 <div class="img-wrap"><img src="{img1}"/><div class="cap">Hình 8.1. Trang 01_TongQuan_BoiThuong — Lọc Điểm/Năm, 4 KPI động, chi trả theo năm &times; sản phẩm và bảng đối chiếu sự kiện.</div></div>
-<div class="img-wrap"><img src="{img2}"/><div class="cap">Hình 8.2. Trang 02_MuaLon_NangNong — Thống kê đối soát mưa (2.156 ngày/điểm, 8.624 tổng), biểu đồ phân tán OM vs NP và danh sách đợt nắng nóng.</div></div>
+<div class="img-wrap"><img src="{img2}"/><div class="cap">Hình 8.2. Trang 02_MuaLon_NangNong — Thống kê đối soát mưa (2.162 ngày/điểm, 8.648 tổng), biểu đồ phân tán OM vs NP và danh sách đợt nắng nóng.</div></div>
 <div class="pb"></div>
 <div class="img-wrap"><img src="{img3}"/><div class="cap">Hình 8.3. Trang 03_DinhPhi — Thống kê theo năm (Drill-across) &amp; bất thường từng tháng đủ số liệu năm 2026 (Tháng 8 = +228,6 mm).</div></div>
 <div class="img-wrap"><img src="{img4}"/><div class="cap">Hình 8.4. Trang 04_GiamSatDuLieu — Độ lệch 3 nguồn 14 ngày, độ đầy đủ 24h, độ trễ và thời tiết hiện tại (ODS).</div></div>
@@ -454,7 +456,7 @@ def build_html():
 <p><b>Không.</b> Dù <code>C:\\staging</code> lưu tệp thô nguyên bản (JSON, XML, CSV, XLSX) trong <code>processed\\yyyyMMdd\\</code>, nó chỉ là <b>Persistent File Staging</b> chứ chưa phải Data Lake vì 4 lý do kỹ thuật: (1) Lưu trên NTFS cục bộ một máy, thiếu lưu trữ đối tượng phân tán/mở rộng ngang (S3/ADLS/HDFS); (2) Không có lớp Schema-on-Read &amp; Data Catalog (Iceberg/Delta/Hive Metastore) để Spark/Presto truy vấn trực tiếp hàng nghìn tệp thô; (3) Thiếu dữ liệu phi cấu trúc thực thụ cho R&amp;D (ảnh radar mây, ảnh giám định tổn thất, PDF hợp đồng scan); (4) Quản trị chống trùng dựa vào <code>etl.FileLog</code> trên SQL Server thay vì transaction log của định dạng Lakehouse.</p>
 
 <h3>Câu 2 (Dòng 9): Có nên dùng CSDL In-Memory cho Core của PJICO không?</h3>
-<p><b>Không nên dùng In-Memory OLTP</b> làm kiến trúc chính cho Core PJICO; thay vào đó <b>Nonclustered Columnstore Index + Buffer Pool</b> tối ưu hơn hẳn vì: (1) Core PJICO là kho OLAP đọc-nhiều, ghi theo lô (giờ/ngày), không phải hệ thống khớp lệnh giao dịch độ trễ dưới 1 ms; (2) SQL Server Express giới hạn cứng ~1.410 MB Buffer Pool (và giới hạn bộ nhớ In-Memory mỗi DB), giữ toàn bộ Fact tăng trưởng nhiều năm trong RAM dễ gây tràn bộ nhớ khi nạp lô; (3) Trên dữ liệu thật 620.234 dòng, <code>NCCI_FactWeatherHourly</code> chạy chỉ mất <b>364 ms</b>, dư sức đáp ứng SLA trước 8h sáng của Phòng Bồi thường.</p>
+<p><b>Không nên dùng In-Memory OLTP</b> làm kiến trúc chính cho Core PJICO; thay vào đó <b>Nonclustered Columnstore Index + Buffer Pool</b> tối ưu hơn hẳn vì: (1) Core PJICO là kho OLAP đọc-nhiều, ghi theo lô (giờ/ngày), không phải hệ thống khớp lệnh giao dịch độ trễ dưới 1 ms; (2) SQL Server Express giới hạn cứng ~1.410 MB Buffer Pool (và giới hạn bộ nhớ In-Memory mỗi DB), giữ toàn bộ Fact tăng trưởng nhiều năm trong RAM dễ gây tràn bộ nhớ khi nạp lô; (3) Trên dữ liệu thật 621.964 dòng (đo kiểm chuẩn tại 620.234 dòng), <code>NCCI_FactWeatherHourly</code> chạy chỉ mất <b>364 ms</b>, dư sức đáp ứng SLA trước 8h sáng của Phòng Bồi thường.</p>
 
 <h3>Câu 3 (Dòng 11): MOLAP, ROLAP, Tabular Model — Khi nào PJICO cần dựng Cube riêng?</h3>
 <p>Kiến trúc 8 View <code>mart.vw_*</code> hiện tại là <b>ROLAP</b> thuần túy (kết hợp cache của Excel PivotTable). Ở quy mô thử nghiệm 4 điểm (~620k dòng, &lt; 0,4 giây), chưa cần dựng Cube SSAS/Tabular riêng. PJICO chỉ cần chuyển sang Tabular Model / MOLAP Cube khi đạt một trong 3 ngưỡng: (1) Mở rộng toàn quốc (3.321 xã/phường hoặc lưới 10&times;10 km, &ge; 50–100 triệu dòng/năm) làm View ROLAP mất &gt; 10–30 giây; (2) Hàng trăm đại lý/chi nhánh kéo PivotTable đồng thời cần cô lập tải khỏi Core; (3) Cần thư viện KPI định phí DAX/MDX phức tạp kèm phân quyền Row-Level Security theo chi nhánh.</p>
@@ -488,22 +490,30 @@ def build_html():
 def main():
     edge = find_edge()
     html_str = build_html()
+    tmp_dir = tempfile.gettempdir()
+    tmp_pdf = os.path.join(tmp_dir, "pjico_baocao.pdf")
+    edge_prof = os.path.join(tmp_dir, "edge_pdf_prof")
     with open(TMP_HTML, "w", encoding="utf-8") as f:
         f.write(html_str)
+    if os.path.exists(tmp_pdf):
+        os.remove(tmp_pdf)
     file_url = "file:///" + TMP_HTML.replace("\\", "/")
     cmd = [
         edge,
-        "--headless",
+        "--headless=new",
         "--disable-gpu",
         "--no-pdf-header-footer",
-        f"--print-to-pdf={OUT_PDF}",
+        f"--user-data-dir={edge_prof}",
+        f"--print-to-pdf={tmp_pdf}",
         file_url,
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0:
+    if res.returncode != 0 or not os.path.exists(tmp_pdf):
         raise RuntimeError(f"Edge PDF render failed: {res.stderr}")
-    if os.path.exists(TMP_HTML):
-        os.remove(TMP_HTML)
+    shutil.copy2(tmp_pdf, OUT_PDF)
+    for p in (TMP_HTML, tmp_pdf):
+        if os.path.exists(p):
+            os.remove(p)
     print("Generated PDF:", OUT_PDF, os.path.getsize(OUT_PDF), "bytes")
 
 

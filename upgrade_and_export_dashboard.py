@@ -82,14 +82,58 @@ def main():
         # 1. Sheet 01_TongQuan_BoiThuong
         # ------------------------------------------------------------------
         ws1 = wb.Worksheets("01_TongQuan_BoiThuong")
+        ws1.Range("A2").Value = (
+            "Nguồn thời tiết thật: Open-Meteo (CC BY 4.0), NASA POWER, METAR (AWC/IEM) từ 01/01/2021–02/12/2026 "
+            "| Hợp đồng & tiền chi trả là dữ liệu GIẢ LẬP cho học phần IS237 · Đọc 100% từ mart.*"
+        )
+        ws1.Columns("D").ColumnWidth = 28
         ws1.Range("L29").Copy(ws1.Range("M29"))
         ws1.Range("L29").Copy(ws1.Range("N29"))
         ws1.Range("M29").Value = "Lũy kế năm (đ)"
         ws1.Range("N29").Value = "Trạng thái"
 
-        src_rows = [3, 13, 17, 19, 21, 78]
+        # Dynamically resolve target rows on Data_ChiTra after RefreshAll()
+        dc = wb.Worksheets("Data_ChiTra")
+        dc_vals = dc.UsedRange.Value or ()
+        target_specs = [
+            ("HN-01", "PJ-HN-0002", 2021, 100000000),
+            ("HN-01", "PJ-HN-0001", 2024, 0),
+            ("HN-01", "PJ-HN-0001", 2024, 40000000),
+            ("HN-01", "PJ-HN-0001", 2025, 60000000),
+            ("HN-01", "PJ-HN-0002", 2026, 62500000),
+            ("HN-04", "PJ-HN-0013", 2024, 104000000),
+        ]
+        fallback_rows = [3, 13, 17, 19, 21, 78]
+        src_rows = []
+        for idx, (loc, cno, yr, amt) in enumerate(target_specs):
+            found_r = None
+            for r_idx, row_vals in enumerate(dc_vals, start=1):
+                if r_idx == 1 or not row_vals or len(row_vals) < 21:
+                    continue
+                if (
+                    str(row_vals[1] or "").strip() == loc
+                    and str(row_vals[10] or "").strip() == cno
+                    and int(float(row_vals[5] or 0)) == yr
+                    and round(float(row_vals[20] or 0)) == amt
+                ):
+                    found_r = r_idx
+                    break
+            src_rows.append(found_r if found_r is not None else fallback_rows[idx])
+
         for idx, sr in enumerate(src_rows):
             r = 30 + idx
+            if sr != fallback_rows[idx]:
+                ws1.Range(f"B{r}").Formula = f"=Data_ChiTra!B{sr}"
+                ws1.Range(f"C{r}").Formula = f"=Data_ChiTra!K{sr}"
+                ws1.Range(f"D{r}").Formula = f"=Data_ChiTra!M{sr}"
+                ws1.Range(f"E{r}").Formula = f"=Data_ChiTra!G{sr}"
+                ws1.Range(f"F{r}").Formula = f"=Data_ChiTra!H{sr}"
+                ws1.Range(f"G{r}").Formula = f"=Data_ChiTra!O{sr}"
+                ws1.Range(f"H{r}").Formula = f'=IF(Data_ChiTra!P{sr}="","—",Data_ChiTra!P{sr})'
+                ws1.Range(f"I{r}").Formula = f'=IF(Data_ChiTra!Q{sr}="","—",Data_ChiTra!Q{sr})'
+                ws1.Range(f"J{r}").Formula = f"=Data_ChiTra!S{sr}"
+                ws1.Range(f"K{r}").Formula = f"=Data_ChiTra!T{sr}"
+                ws1.Range(f"L{r}").Formula = f"=Data_ChiTra!U{sr}"
             ws1.Range(f"L{r}").Copy(ws1.Range(f"M{r}"))
             ws1.Range(f"B{r}").Copy(ws1.Range(f"N{r}"))
             ws1.Range(f"M{r}").Formula = f"=Data_ChiTra!V{sr}"
@@ -233,7 +277,9 @@ def main():
                 ws3.Range(f"{col_l}{r}").Formula = f"=SUMIFS(Data_ThongKeNam!${src_col}:${src_col},Data_ThongKeNam!$B:$B,$C$3,Data_ThongKeNam!$A:$A,B{r})"
 
         ws3.Range("B14").Formula = '="2. BẤT THƯỜNG TỪNG THÁNG NĂM 2026 SO VỚI TB 2021–2025 — " & $C$3 & " (Chỉ các tháng đủ số liệu)"'
-        for r in range(16, 26):
+        ws3.Range("B25:I25").Copy(ws3.Range("B26:I26"))
+        ws3.Range("B26").Value = 11
+        for r in range(16, 27):
             ws3.Range(f"C{r}").Formula = f"=SUMIFS(Data_BatThuongThang!$F:$F,Data_BatThuongThang!$D:$D,$C$3,Data_BatThuongThang!$B:$B,B{r})"
             ws3.Range(f"D{r}").Formula = f"=AVERAGEIFS(Data_BatThuongThang!$G:$G,Data_BatThuongThang!$D:$D,$C$3,Data_BatThuongThang!$B:$B,B{r})"
             ws3.Range(f"E{r}").Formula = f"=AVERAGEIFS(Data_BatThuongThang!$H:$H,Data_BatThuongThang!$D:$D,$C$3,Data_BatThuongThang!$B:$B,B{r})"
@@ -242,13 +288,14 @@ def main():
             ws3.Range(f"H{r}").Formula = f"=SUMIFS(Data_BatThuongThang!$K:$K,Data_BatThuongThang!$D:$D,$C$3,Data_BatThuongThang!$B:$B,B{r})"
             ws3.Range(f"I{r}").Formula = f"=SUMIFS(Data_BatThuongThang!$L:$L,Data_BatThuongThang!$D:$D,$C$3,Data_BatThuongThang!$B:$B,B{r})"
 
-        ws3.Range("B26:I26").ClearContents()
-        ws3.Range("B26:I26").Interior.ColorIndex = -4142
-        ws3.Range("B26").Value = "Lưu ý: Tháng 11/2026 mới có 25/30 ngày — chưa đủ số liệu tháng theo quy tắc Mục 2 nên loại khỏi bất thường tháng."
-        ws3.Range("B26").Font.Name = "Segoe UI"
-        ws3.Range("B26").Font.Size = 9
-        ws3.Range("B26").Font.Italic = True
-        ws3.Range("B26").Font.Color = 0x595959
+        ws3.Range("B27:I27").ClearContents()
+        ws3.Range("B27:I27").Interior.ColorIndex = -4142
+        ws3.Range("B27:I27").Borders.LineStyle = 0
+        ws3.Range("B27").Value = "Lưu ý: Tháng 12/2026 mới có 2/31 ngày — chưa đủ số liệu tháng theo quy tắc Mục 2 nên loại khỏi bất thường tháng."
+        ws3.Range("B27").Font.Name = "Segoe UI"
+        ws3.Range("B27").Font.Size = 9
+        ws3.Range("B27").Font.Italic = True
+        ws3.Range("B27").Font.Color = 0x595959
 
         ws3_ch1 = ws3.ChartObjects("Chart 1")
         ws3_ch1.Left = ws3.Columns("J").Left + 6
@@ -262,8 +309,9 @@ def main():
         ws3_ch2.Top = ws3_ch1.Top + ws3_ch1.Height + 10
         ws3_ch2.Width = 340
         ws3_ch2.Height = 148
-        ws3_ch2.Chart.SeriesCollection(1).XValues = ws3.Range("B16:B25")
-        ws3_ch2.Chart.SeriesCollection(1).Values = ws3.Range("I16:I25")
+        ws3_ch2.Chart.SeriesCollection(1).XValues = ws3.Range("B16:B26")
+        ws3_ch2.Chart.SeriesCollection(1).Values = ws3.Range("I16:I26")
+        ws3_ch2.Chart.Axes(1).TickLabelPosition = -4134
         ws3_ch2.Chart.ChartTitle.Text = "Chênh lệch mưa 2026 vs TB 2021–2025 (mm)"
 
         for co in list(ws3.ChartObjects()):
@@ -275,13 +323,14 @@ def main():
         ch3.ChartType = 51
         sr3 = ch3.SeriesCollection().NewSeries()
         sr3.Name = "Lệch Tmax (°C)"
-        sr3.XValues = ws3.Range("B16:B25")
-        sr3.Values = ws3.Range("F16:F25")
+        sr3.XValues = ws3.Range("B16:B26")
+        sr3.Values = ws3.Range("F16:F26")
         sr3.Format.Fill.ForeColor.RGB = 0x3C4CE7
         ch3.HasTitle = True
         ch3.ChartTitle.Text = "Chênh lệch Tmax 2026 vs TB 2021–2025 (°C)"
         ch3.ChartTitle.Font.Size = 11
         ch3.HasLegend = False
+        ch3.Axes(1).TickLabelPosition = -4134
 
         # ------------------------------------------------------------------
         # 4. Sheet 04_GiamSatDuLieu
@@ -352,16 +401,39 @@ def main():
         # ------------------------------------------------------------------
         ws5 = wb.Worksheets("05_PivotTable_OLAP")
         ws5.PivotTables("PivotMuaLon_DrillDown").RowGrand = False
+        if ws5.Columns("B").ColumnWidth < 14:
+            ws5.Columns("B").ColumnWidth = 14
 
         base_left = ws5.Columns("J").Left
         s1 = ws5.Shapes("Slc_MaDiem")
         s2 = ws5.Shapes("Slc_Nam")
         s3 = ws5.Shapes("Slc_TrangThai")
-        s1.Left, s1.Top, s1.Width, s1.Height = base_left, 82, 175, 148
-        s2.Left, s2.Top, s2.Width, s2.Height = base_left + 185, 82, 175, 148
-        s3.Left, s3.Top, s3.Width, s3.Height = base_left + 370, 82, 205, 148
+        s1.Left, s1.Top, s1.Width, s1.Height = base_left, 82, 175, 166
+        s2.Left, s2.Top, s2.Width, s2.Height = base_left + 185, 82, 175, 166
+        s3.Left, s3.Top, s3.Width, s3.Height = base_left + 370, 82, 205, 166
 
         excel.CalculateFullRebuild()
+
+        # Verify zero formula errors on all 5 presentation sheets
+        err_codes = {-2146826288, -2146826281, -2146826273, -2146826265, -2146826259, -2146826252, -2146826246}
+        err_strs = {"#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!"}
+        found_errors = []
+        for sname in ["01_TongQuan_BoiThuong", "02_MuaLon_NangNong", "03_DinhPhi", "04_GiamSatDuLieu", "05_PivotTable_OLAP"]:
+            sh = wb.Worksheets(sname)
+            vals = sh.UsedRange.Value or ()
+            for ri, row in enumerate(vals, start=1):
+                if not isinstance(row, tuple):
+                    row = (row,)
+                for ci, val in enumerate(row, start=1):
+                    # Columns P:R (16..18) on 02_MuaLon_NangNong use intentional NA() for XY scatter series separation
+                    if sname == "02_MuaLon_NangNong" and ci in (16, 17, 18) and val == -2146826246:
+                        continue
+                    if (isinstance(val, int) and val in err_codes) or (isinstance(val, str) and val.strip() in err_strs):
+                        found_errors.append((sname, ri, ci, val))
+        if found_errors:
+            raise RuntimeError(f"Excel formula errors found: {found_errors}")
+        print("Formula error check: 0 errors across 5 presentation sheets.")
+
         wb.Save()
 
         export_range_png(ws1, "A1:N43", os.path.join(DASH_DIR, "01_tongquan_boithuong.png"))
@@ -371,6 +443,8 @@ def main():
         export_range_png(ws5, "A1:R56", os.path.join(DASH_DIR, "05_pivottable_olap.png"))
 
         wb.Close(SaveChanges=False)
+        if os.path.exists(BAK):
+            os.remove(BAK)
         print("UPGRADE & PNG EXPORT COMPLETED!")
     finally:
         excel.Quit()

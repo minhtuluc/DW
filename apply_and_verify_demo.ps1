@@ -5,6 +5,8 @@
   cap nhat Dashboard + 5 anh PNG -> cap nhat lai 01_baocao.pdf.
 #>
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 
 $Root       = $PSScriptRoot
 $NhomDir    = Join-Path $Root 'Nhom_HN'
@@ -19,7 +21,7 @@ $DbName     = 'PJICO_DWH'
 $KitchenBat = Join-Path $PentahoDir 'run_kitchen.bat'
 
 function Invoke-Sql($Query) {
-    & sqlcmd -S $SqlServer -d $DbName -E -C -Q $Query
+    & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q $Query
     if ($LASTEXITCODE -ne 0) { throw "sqlcmd failed for query" }
 }
 
@@ -40,7 +42,7 @@ SELECT 'C3_DUP_LOC' AS K, COUNT(*) AS V FROM (SELECT LocationCode FROM core.DimL
 SELECT 'C4_DUP_PAYOUT_KEY' AS K, COUNT(*) AS V FROM (SELECT ContractKey, EventType, EventStartDateKey FROM core.FactPayoutEvent GROUP BY ContractKey, EventType, EventStartDateKey HAVING COUNT(*)>1) t;
 SELECT 'C4B_DUP_PAYOUT_NO' AS K, COUNT(*) AS V FROM (SELECT ContractNo_DD, EventType, EventStartDateKey FROM core.FactPayoutEvent GROUP BY ContractNo_DD, EventType, EventStartDateKey HAVING COUNT(*)>1) t;
 "@
-    $out = & sqlcmd -S $SqlServer -d $DbName -E -C -Q $q
+    $out = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q $q
     Add-Content -Path $Evidence -Value ($out -join "`r`n") -Encoding UTF8
 }
 
@@ -57,7 +59,7 @@ foreach ($cfg in @('locations.csv','stations.csv','province_abbrev.csv','provinc
 
 Write-Host "2. Ap dung SQL moi (04_etl.sql, 05_mart_views.sql, 06_index.sql)..." -ForegroundColor Cyan
 foreach ($f in @('04_etl.sql','05_mart_views.sql','06_index.sql')) {
-    & sqlcmd -S $SqlServer -d $DbName -E -C -i (Join-Path $SqlDir $f)
+    & sqlcmd -S $SqlServer -d $DbName -E -C -I -b -f 65001 -i (Join-Path $SqlDir $f)
     if ($LASTEXITCODE -ne 0) { throw "Failed running $f" }
 }
 
@@ -75,7 +77,7 @@ $sampleOm = Join-Path $StageMau 'om_HN-01_20240101_20241231_20261126T1026.json'
 Copy-Item $sampleOm (Join-Path $Staging 'om\inbox\om_HN-01_TC02_renamed.json') -Force
 $rc = Run-Kitchen 'J_LOAD_CORE.kjb'
 Add-Content $Evidence "Kitchen exit: $rc" -Encoding UTF8
-$qTc02 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT TOP 3 FileId, SourceCode, FileName, Status FROM etl.FileLog ORDER BY FileId DESC;"
+$qTc02 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT TOP 3 FileId, SourceCode, FileName, Status FROM etl.FileLog ORDER BY FileId DESC;"
 Add-Content $Evidence ($qTc02 -join "`r`n") -Encoding UTF8
 Log-Check "AFTER TC02"
 
@@ -85,29 +87,30 @@ Log-Check "BEFORE TC03"
 $rcE = Run-Kitchen 'J_EXTRACT_DAILY.kjb'
 $rcL = Run-Kitchen 'J_LOAD_CORE.kjb'
 Add-Content $Evidence "Extract exit: $rcE, Load exit: $rcL" -Encoding UTF8
-$qTc03 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT TOP 1 BatchId, JobName, Status, RowsRead, RowsInserted, RowsUpdated, RowsSkipped FROM etl.BatchLog ORDER BY BatchId DESC;"
+$qTc03 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT TOP 1 BatchId, JobName, Status, RowsRead, RowsInserted, RowsUpdated, RowsSkipped FROM etl.BatchLog ORDER BY BatchId DESC;"
 Add-Content $Evidence ($qTc03 -join "`r`n") -Encoding UTF8
 Log-Check "AFTER TC03"
 
 # TC04: Du lieu ve muon (-999 -> co so lieu)
 Add-Content $Evidence "`r`n[TC04] Du lieu ve muon (-999 -> co so lieu)" -Encoding UTF8
 Log-Check "BEFORE TC04"
+Invoke-Sql "DELETE f FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-26 08:00:00','2026-11-26 09:00:00');"
 Copy-Item (Join-Path $TestDir 'np_HN-01_20261126_20261126_TC04_1.csv') (Join-Path $Staging 'np\inbox\') -Force
 $rc4a = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q4a = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-26 08:00:00','2026-11-26 09:00:00') ORDER BY f.ObservationUtc;"
+$q4a = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-26 08:00:00','2026-11-26 09:00:00') ORDER BY f.ObservationUtc;"
 Copy-Item (Join-Path $TestDir 'np_HN-01_20261126_20261126_TC04_2.csv') (Join-Path $Staging 'np\inbox\') -Force
 $rc4b = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q4b = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-26 08:00:00','2026-11-26 09:00:00') ORDER BY f.ObservationUtc;"
+$q4b = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-26 08:00:00','2026-11-26 09:00:00') ORDER BY f.ObservationUtc;"
 Add-Content $Evidence "TC04_1 exit=$rc4a`r`n$($q4a -join "`r`n")`r`nTC04_2 exit=$rc4b`r`n$($q4b -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER TC04"
 
 # TC05: Khong ghi de bang NULL
 Add-Content $Evidence "`r`n[TC05] Khong ghi de bang NULL (-999 cho gio da co so lieu)" -Encoding UTF8
 Log-Check "BEFORE TC05"
-$q5a = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-20 00:00:00','2026-11-20 01:00:00') ORDER BY f.ObservationUtc;"
+$q5a = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-20 00:00:00','2026-11-20 01:00:00') ORDER BY f.ObservationUtc;"
 Copy-Item (Join-Path $TestDir 'np_HN-01_20261120_20261120_TC05_null.csv') (Join-Path $Staging 'np\inbox\') -Force
 $rc5 = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q5b = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-20 00:00:00','2026-11-20 01:00:00') ORDER BY f.ObservationUtc;"
+$q5b = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Humidity_Pct FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey WHERE s.SourceCode='NP' AND l.LocationCode='HN-01' AND f.ObservationUtc IN ('2026-11-20 00:00:00','2026-11-20 01:00:00') ORDER BY f.ObservationUtc;"
 Add-Content $Evidence "Exit=$rc5`r`nBefore:`r`n$($q5a -join "`r`n")`r`nAfter:`r`n$($q5b -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER TC05"
 
@@ -116,7 +119,7 @@ Add-Content $Evidence "`r`n[TC06] Ban tin sua COR" -Encoding UTF8
 Log-Check "BEFORE TC06"
 Copy-Item (Join-Path $TestDir 'awc_VVNB_20261126T08_20261126T08_TC06_cor.xml') (Join-Path $Staging 'awc\inbox\') -Force
 $rc6 = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q6 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, df.ReportType FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey JOIN core.DimDataFlag df ON f.DataFlagKey=df.DataFlagKey WHERE s.SourceCode='METAR' AND f.ObservationUtc='2026-11-26 08:00:00' ORDER BY l.LocationCode;"
+$q6 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT l.LocationCode, f.ObservationUtc, f.Temperature_C, df.ReportType FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey JOIN core.DimDataFlag df ON f.DataFlagKey=df.DataFlagKey WHERE s.SourceCode='METAR' AND f.ObservationUtc='2026-11-26 08:00:00' ORDER BY l.LocationCode;"
 Add-Content $Evidence "Exit=$rc6`r`n$($q6 -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER TC06"
 
@@ -125,7 +128,7 @@ Add-Content $Evidence "`r`n[TC07] Nap lich su chong len du lieu dinh ky" -Encodi
 Log-Check "BEFORE TC07"
 Copy-Item (Join-Path $TestDir 'om_HN-01_20260101_20261124_TC07_hist.json') (Join-Path $Staging 'om\inbox\') -Force
 $rc7 = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q7 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Precip_mm, df.Channel FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey JOIN core.DimDataFlag df ON f.DataFlagKey=df.DataFlagKey WHERE s.SourceCode='OM' AND l.LocationCode='HN-01' AND f.ObservationUtc='2026-11-23 00:00:00';"
+$q7 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT f.ObservationUtc, f.Temperature_C, f.Precip_mm, df.Channel FROM core.FactWeatherHourly f JOIN core.DimLocation l ON f.LocationKey=l.LocationKey JOIN core.DimSource s ON f.SourceKey=s.SourceKey JOIN core.DimDataFlag df ON f.DataFlagKey=df.DataFlagKey WHERE s.SourceCode='OM' AND l.LocationCode='HN-01' AND f.ObservationUtc='2026-11-23 00:00:00';"
 Add-Content $Evidence "Exit=$rc7`r`n$($q7 -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER TC07"
 
@@ -134,7 +137,7 @@ Add-Content $Evidence "`r`n[TC09] Hop dong sua doi bo sung (SCD Type 2)" -Encodi
 Log-Check "BEFORE TC09"
 Copy-Item (Join-Path $TestDir 'hopdong_HN_TC09.xlsx') (Join-Path $Staging 'hopdong\inbox\') -Force
 $rc9 = Run-Kitchen 'J_LOAD_CORE.kjb'
-$q9 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT ContractKey, ContractNo, SumInsured_VND, EffectiveDate, ExpiryDate, IsCurrent FROM core.DimContract WHERE ContractNo='PJ-HN-0002' ORDER BY EffectiveDate; SELECT FactPayoutEventId, EventStartDateKey, ContractKey, ContractNo_DD, PayoutAmount_VND FROM core.FactPayoutEvent WHERE ContractNo_DD='PJ-HN-0002' ORDER BY EventStartDateKey;"
+$q9 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT ContractKey, ContractNo, SumInsured_VND, EffectiveDate, ExpiryDate, IsCurrent FROM core.DimContract WHERE ContractNo='PJ-HN-0002' ORDER BY EffectiveDate; SELECT FactPayoutEventId, EventStartDateKey, ContractKey, ContractNo_DD, PayoutAmount_VND FROM core.FactPayoutEvent WHERE ContractNo_DD='PJ-HN-0002' ORDER BY EventStartDateKey;"
 Add-Content $Evidence "Exit=$rc9`r`n$($q9 -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER TC09"
 
@@ -143,7 +146,7 @@ Add-Content $Evidence "`r`n[TC10 & TC11 & TC01] Chay J_MAIN hai lan lien tiep" -
 $rc10a = Run-Kitchen 'J_MAIN.kjb'
 Log-Check "AFTER J_MAIN #1"
 $rc10b = Run-Kitchen 'J_MAIN.kjb'
-$q1 = & sqlcmd -S $SqlServer -d $DbName -E -C -Q "SELECT TOP 2 BatchId, JobName, Status, RowsRead, RowsInserted, RowsUpdated, RowsSkipped, RowsRejected FROM etl.BatchLog ORDER BY BatchId DESC;"
+$q1 = & sqlcmd -S $SqlServer -d $DbName -E -C -I -f 65001 -Q "SELECT TOP 2 BatchId, JobName, Status, RowsRead, RowsInserted, RowsUpdated, RowsSkipped, RowsRejected FROM etl.BatchLog ORDER BY BatchId DESC;"
 Add-Content $Evidence "Run1 exit=$rc10a, Run2 exit=$rc10b`r`n$($q1 -join "`r`n")" -Encoding UTF8
 Log-Check "AFTER J_MAIN #2 (TC01)"
 
